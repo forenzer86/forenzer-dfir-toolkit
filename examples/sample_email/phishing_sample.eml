@@ -1,0 +1,60 @@
+Received: from mail.example-mailer.org (mail.example-mailer.org [203.0.113.77])
+	by mx.example.com (Postfix) with ESMTPS id 4A1B2C3D4E
+	for <employee@example.com>; Tue, 9 Dec 2026 02:15:47 +0900 (KST)
+Received: from relay.example-mailer.org (relay.example-mailer.org [192.0.2.10])
+	by mail.example-mailer.org (Postfix) with ESMTP id 1A2B3C4D5E
+	for <employee@example.com>; Tue, 9 Dec 2026 02:15:45 +0900 (KST)
+Return-Path: <bounce@example-mailer.org>
+Authentication-Results: mx.example.com;
+	spf=fail smtp.mailfrom=example-mailer.org;
+	dkim=fail header.d=example.com;
+	dmarc=fail header.from=example.com
+X-Mailer: SyntheticSample/1.0
+Message-ID: <20261209021544.3f9a1c@example-mailer.org>
+Date: Tue, 9 Dec 2026 02:15:44 +0900
+From: helpdesk@example-help.net <security-notice@example.com>
+Reply-To: helpdesk@example-help.net
+To: employee@example.com
+Subject: =?utf-8?b?W+q4tOq4iV0g6rOE7KCVIOygleyxhSDsnITrsJgg7ZmV7J24IOyalOyyrQ==?=
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mixed-phish-0001"
+
+--mixed-phish-0001
+Content-Type: multipart/alternative; boundary="alt-phish-0001"
+
+--alt-phish-0001
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+7JWI64WV7ZWY7IS47JqULAoK6reA7ZWY7J2YIOqzhOygleyXkOyEnCDsoJXssYUg7JyE67CY7J20
+IOqwkOyngOuQmOyXiOyKteuLiOuLpC4gMjTsi5zqsIQg7JWI7JeQIOyVhOuemCDso7zshozsl5Ds
+hJwK67O47J24IO2ZleyduOydhCDsmYTro4ztlZjsp4Ag7JWK7Jy866m0IOqzhOygleydtCDsnqDq
+uYHri4jri6QuCgogIGh0dHA6Ly8xOTIuMC4yLjc3L2xvZ2luL3ZlcmlmeQogIGh0dHBzOi8vc2Vj
+dXJlLWxvZ2luQGV4YW1wbGUtYWNjb3VudC1jaGVjay5leGFtcGxlLm5ldC9yZXNldD90b2tlbj1h
+MWIyYzMKCuusuOydmDogaGVscGRlc2tAZXhhbXBsZS1oZWxwLm5ldAo=
+--alt-phish-0001
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+PGh0bWw+PGJvZHk+CjxwPuyViOuFle2VmOyEuOyalCw8L3A+CjxwPuqzhOyglSDsoJXssYUg7JyE
+67CY7J20IOqwkOyngOuQmOyXiOyKteuLiOuLpC4gPGEgaHJlZj0iaHR0cDovLzE5Mi4wLjIuNzcv
+bG9naW4vdmVyaWZ5Ij7rs7jsnbgg7ZmV7J24PC9hPuydhArsmYTro4ztlbQg7KO87IS47JqULjwv
+cD4KPHA+7LKo67aA65CcIOuCtOyXreydhCDtmZXsnbjtlZjshLjsmpQuPC9wPgo8L2JvZHk+PC9o
+dG1sPgo=
+--alt-phish-0001--
+--mixed-phish-0001
+Content-Type: application/octet-stream; name="security-policy-violation.pdf.exe"
+Content-Disposition: attachment; filename="security-policy-violation.pdf.exe"; filename*=UTF-8''%EB%B3%B4%EC%95%88%EC%A0%95%EC%B1%85_%EC%9C%84%EB%B0%98_%EB%82%B4%EC%97%AD.pdf.exe
+Content-Transfer-Encoding: base64
+
+TVqQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAABTeW50aGV0aWNTYW1wbGUtTm90RXhlY3V0YWJsZQ==
+
+--mixed-phish-0001
+Content-Type: application/pdf; name="policy-notice.pdf"
+Content-Disposition: attachment; filename="policy-notice.pdf"; filename*=UTF-8''%EC%A0%95%EC%B1%85%EC%95%88%EB%82%B4.pdf
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJSBzeW50aGV0aWMgc2FtcGxlLCBub3QgYSByZWFsIGRvY3VtZW50CiUlRU9GCg==
+
+--mixed-phish-0001--

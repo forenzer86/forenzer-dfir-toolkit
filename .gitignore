@@ -10,6 +10,8 @@
 *.msg
 *.zip
 *.7z
+# examples/ 의 합성 메일 샘플은 배포 대상이므로 예외로 둔다
+!examples/sample_email/*.eml
 evidence/
 /case-*/
 out/

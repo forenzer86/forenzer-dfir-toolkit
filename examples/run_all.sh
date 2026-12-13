@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 예제 자료로 네 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
+# 예제 자료로 다섯 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -26,6 +26,10 @@ echo "== m365_audit_triage: 감사 로그 트리아지 =="
 python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample.csv \
     --allow-cidr examples/sample_m365/office-cidrs.txt \
     --format markdown --output "$OUT/triage.md"
+
+echo "== email_forensics: 메일 리포트 =="
+python3 -m forenzer_dfir.email_forensics examples/sample_email \
+    --format markdown --output "$OUT/email-report.md" --defang
 
 echo
 echo "완료. 결과: $OUT/"

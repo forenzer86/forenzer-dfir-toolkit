@@ -13,7 +13,8 @@ forenzer_dfir/
   timeline_builder.py   파일시스템 타임라인 생성·필터
   ioc_scanner.py        로그에서 IOC 추출·집계
   m365_audit_triage.py  M365 감사 로그 고위험 이벤트 트리아지
-tests/                  unittest 4종 (76 케이스)
+  email_forensics.py    메일 헤더·첨부·URL 위조 신호 분석
+tests/                  unittest 5종 (118 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -22,7 +23,7 @@ examples/               합성 샘플 (실제 자료 없음)
 감사 요청이 들어오면 대개 시간이 없습니다. "이 폴더 그대로인지 확인해 주세요",
 "누가 언제 이 파일들을 건드렸나요", "이 로그에서 의심스러운 것만 뽑아 주세요" 같은
 질문에 답하려면 손으로 훑는 대신 기준을 정해 두고 같은 방식으로 돌릴 수 있어야 합니다.
-그래서 네 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
+그래서 다섯 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
 구분**하도록 맞췄습니다. 자동화에 끼워 넣거나, 나중에 "그때 이렇게 돌렸다"를 보여 주기
 좋게 하려는 것입니다.
 
@@ -127,6 +128,42 @@ python3 -m forenzer_dfir.m365_audit_triage ./audit_log.json \
 `UserPrincipalName`, `ClientIP`/`ActorIpAddress` 등) 주요 별칭을 흡수합니다.
 시각은 UTC로 결과에 남기고, 업무 시간 판정에만 `--business-tz`를 씁니다.
 
+## 5. `email_forensics` — 메일 한 통이 스스로 말하는 것을 꺼낸다
+
+"이 메일 좀 봐 주세요" 하고 한 통이 전달되어 오면, 대개 본문부터 읽게 됩니다.
+그런데 정작 판단에 필요한 것은 본문 위쪽의 몇 줄입니다. 누가 보낸다고 적혀 있는지,
+답장은 어디로 가게 되어 있는지, 반송 주소는 어디인지, 수신 서버가 SPF·DKIM·DMARC를
+어떻게 판정했는지, 어떤 서버를 거쳐 왔는지. 손으로 읽으면 놓치기 쉬운 이 줄들을 같은
+순서로 훑어 Markdown이나 JSON으로 남기는 도구입니다.
+
+```bash
+# 받은 메일을 폴더째 리포트로
+python3 -m forenzer_dfir.email_forensics ./reported-mail \
+    --format markdown --output email-report.md
+
+# 공유하기 전에 URL을 defang하고, 의심 신호가 있으면 실패로 처리
+python3 -m forenzer_dfir.email_forensics phishing.eml \
+    --json --defang --fail-on medium
+```
+
+`Received` 헤더는 최근에 붙은 것이 위에 오므로, 리포트에서는 뒤집어 발신 → 수신
+순으로 번호를 매깁니다. 다만 중간 서버가 헤더를 덧붙이거나 지우는 일이 있어 순서
+자체를 증거로 삼기보다 IP와 시각을 나란히 두고 보는 편이 낫습니다. 인증 결과는
+보낸 사람이 주장하는 값이 아니라 받는 쪽 서버가 남긴 `Authentication-Results`를
+읽고, 그 헤더가 없으면 `Received-SPF`로 대신합니다.
+
+표시 이름 사칭은 이름만 보면 "IT 보안팀"처럼 그럴듯하지만 실제 주소는
+`example-mailer.org` 같은 다른 도메인인 경우입니다. 이름 안에 다른 주소나 도메인,
+URL이 섞여 있는지, 서비스 이름이 발신 도메인에 없는지를 봅니다. 서비스 이름 목록에
+기대는 휴리스틱이라 브랜드마다 잡히는 정도가 다르고, 목록에 없는 이름은 그냥
+지나갑니다. 위험 확장자와
+이중 확장자(`invoice.pdf.exe`), 파일 앞부분(매직 바이트)과 확장자가 어긋나는 첨부는
+따로 표시하고 SHA-256을 남겨, 같은 파일이 다른 메일에 또 왔는지 비교할 수 있게 합니다.
+
+이 도구도 판정하지 않습니다. SPF 하나 실패한 것으로 피싱이라 말할 수 없고, 세 가지가
+모두 통과해도 계정이 탈취된 메일은 통과합니다. 첨부를 실행하거나 압축을 풀지도
+않습니다. 남는 것은 "사람이 먼저 볼 자리"와 그 근거입니다.
+
 ## 샘플로 바로 돌려 보기
 
 `examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
@@ -141,6 +178,8 @@ python3 -m forenzer_dfir.timeline_builder build examples/sample_evidence -o out/
 python3 -m forenzer_dfir.ioc_scanner examples/sample_logs --format markdown -o out/ioc.md
 python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample.csv \
     --allow-cidr examples/sample_m365/office-cidrs.txt --format markdown -o out/triage.md
+python3 -m forenzer_dfir.email_forensics examples/sample_email \
+    --format markdown -o out/email-report.md --defang
 ```
 
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
@@ -152,7 +191,7 @@ python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 76개 케이스가 돌아갑니다. 네 도구 모두
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 118개 케이스가 돌아갑니다. 다섯 도구 모두
 CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
 바로 확인할 수 있습니다.
 
@@ -192,6 +231,9 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
 - `m365_audit_triage` — triage Microsoft 365 Unified Audit Log exports for bulk
   downloads, off-hours/untrusted-IP sign-ins, inbox forwarding rules, permission and
   role changes, app consent, and mass deletion.
+- `email_forensics` — read `.eml` headers (From/Reply-To/Return-Path mismatches,
+  SPF/DKIM/DMARC verdicts, display-name spoofing, Received hop chain), extract body
+  URLs (with defang), and hash attachments while flagging risky or double extensions.
 
 Python 3.9+, standard library only. Run `python3 -m unittest discover -s tests`.
 The `examples/` data is entirely synthetic. Not a substitute for proper evidence
