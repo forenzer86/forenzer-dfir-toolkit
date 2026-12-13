@@ -1,0 +1,6 @@
+timestamp_utc,host,event,detail
+2026-12-01T09:30:12Z,WS-1042,file_created,C:\Users\Public\invoice-2026-12.zip
+2026-12-01T09:31:02Z,WS-1042,process_started,powershell.exe -enc SQBFAFgA
+2026-12-01T09:31:06Z,WS-1042,child_process_started,rundll32.exe
+2026-12-01T09:32:40Z,WS-1042,dns_query,update-check.example.io
+2026-12-01T09:33:10Z,WS-1042,file_deleted,C:\Users\Public\invoice-2026-12.zip

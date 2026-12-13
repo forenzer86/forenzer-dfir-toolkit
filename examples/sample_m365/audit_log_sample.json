@@ -1,0 +1,76 @@
+{
+  "value": [
+    {
+      "CreationTime": "2026-12-01T02:10:05.123Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-01.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T02:10:19.856Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-02.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T02:10:31.002Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-03.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T02:10:48.410Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-04.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T02:11:02.733Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-05.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T02:11:15.020Z",
+      "UserId": "user1@example.com",
+      "Operation": "FileDownloaded",
+      "Workload": "SharePoint",
+      "ClientIP": "203.0.113.45",
+      "ObjectId": "https://example.sharepoint.com/sites/finance/Shared%20Documents/ledger-2026-06.xlsx",
+      "Parameters": ""
+    },
+    {
+      "CreationTime": "2026-12-01T18:42:05.500Z",
+      "UserId": "user1@example.com",
+      "Operation": "New-InboxRule",
+      "Workload": "Exchange",
+      "ClientIP": "198.51.100.23",
+      "ObjectId": "user1@example.com",
+      "Parameters": "Name=ForwardTo;Value=archive@example.net;Name=DeleteMessage;Value=True"
+    },
+    {
+      "CreationTime": "2026-12-02T06:20:00.000Z",
+      "UserId": "audit.admin@example.com",
+      "Operation": "Consent to application",
+      "Workload": "AzureActiveDirectory",
+      "ClientIP": "203.0.113.90",
+      "ObjectId": "sp-0f1e2d",
+      "Parameters": "Scope=Mail.Read;Mail.Send"
+    }
+  ]
+}

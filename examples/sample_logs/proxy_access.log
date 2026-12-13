@@ -1,0 +1,23 @@
+2026-12-01T09:12:03Z proxy INFO src=10.20.4.31 dst=203.0.113.45:443 method=CONNECT host=files.example.com url=https://files.example.com/shared/q4-report.xlsx status=200 bytes=28431
+2026-12-01T09:13:44Z proxy WARN src=10.20.4.31 dst=198.51.100.23:80 method=GET host=cdn-update.example.net url=http://cdn-update.example.net/pkg/agent.bin status=200 bytes=1048576 note="unexpected host"
+2026-12-01T09:14:10Z proxy INFO src=10.20.4.31 dst=203.0.113.45:443 method=POST host=login.example.org url=https://login.example.org/oauth/token status=200 bytes=812
+2026-12-01T09:21:55Z dns    INFO client=10.20.4.31 query=update-check.example.io answer=203.0.113.77
+2026-12-01T09:22:01Z proxy INFO src=10.20.4.31 dst=203.0.113.77:8443 method=CONNECT host=update-check.example.io url=https://update-check.example.io/v2/beacon status=200 bytes=97
+2026-12-01T09:30:12Z mail   INFO from=billing-notice@example.com to=finance.lead@example.com subject="Invoice 2026-12 overdue" attachment=invoice-2026-12.zip sha256=9f2c1a77e5b4d0c3a1f8e6d2b9c4a7f0e3d5c8b1a2f4e6d8c0b2a4f6e8d0c2b4 size=48213
+2026-12-01T09:31:02Z edr    WARN host=WS-1042 process=powershell.exe cmdline="powershell -enc SQBFAFgA" md5=5d41402abc4b2a76b9719d911017c592 sha1=2aae6c35c94fcfb415dbe95f408b9ce91ee846ed
+2026-12-01T09:31:05Z edr    WARN host=WS-1042 file=C:\Users\Public\invoice-2026-12.zip sha256=9f2c1a77e5b4d0c3a1f8e6d2b9c4a7f0e3d5c8b1a2f4e6d8c0b2a4f6e8d0c2b4
+2026-12-01T09:32:40Z dns    INFO client=10.20.4.31 query=files.example.com answer=203.0.113.45
+2026-12-01T10:02:11Z auth   INFO user=user1@example.com src=198.51.100.23 result=success mfa=push
+2026-12-01T10:03:02Z proxy  INFO src=10.20.9.14 dst=203.0.113.45:443 host=files.example.com status=200
+2026-12-02T03:41:19Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:41:26Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:41:31Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:41:37Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:41:44Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:41:52Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:42:03Z auth   WARN user=svc.backup@example.com src=192.0.2.77 result=failure reason=bad_password
+2026-12-02T03:42:10Z proxy  INFO src=172.16.8.55 dst=203.0.113.45:443 host=files.example.com status=200
+2026-12-02T03:42:15Z proxy  INFO src=172.16.8.55 dst=203.0.113.45:443 host=files.example.com status=200
+2026-12-02T11:05:00Z proxy  INFO src=10.20.4.31 dst=93.184.216.34:443 host=www.example.com status=200
+2026-12-02T11:05:09Z proxy  INFO src=10.20.4.31 dst=93.184.216.34:443 host=docs.example.com status=200
+2026-12-02T11:06:30Z mail   INFO from=hr@example.co.kr to=all-staff@example.com subject="12월 급여명세 안내"

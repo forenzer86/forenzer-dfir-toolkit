@@ -1,0 +1,40 @@
+# 증거 파일·산출물은 올리지 않는다
+*.E01
+*.e01
+*.dd
+*.raw
+*.001
+*.pst
+*.ost
+*.eml
+*.msg
+*.zip
+*.7z
+evidence/
+/case-*/
+out/
+demo-out/
+output/
+
+# 실행 환경
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# 편집기·OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 도구가 만드는 매니페스트/리포트 기본 이름
+manifest.json
+manifest.csv
+timeline.csv
+ioc-report.md
+triage.md

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# 예제 자료로 네 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+OUT=${OUT:-out}
+mkdir -p "$OUT"
+
+echo "== hash_manifest: 매니페스트 생성 =="
+python3 -m forenzer_dfir.hash_manifest create examples/sample_evidence \
+    --output "$OUT/manifest.json" --algo sha256,md5
+
+echo "== hash_manifest: 검증 =="
+python3 -m forenzer_dfir.hash_manifest verify "$OUT/manifest.json"
+
+echo "== timeline_builder: 타임라인 =="
+python3 -m forenzer_dfir.timeline_builder build examples/sample_evidence \
+    --output "$OUT/timeline.csv" --burst-window 300 --burst-min-count 2 \
+    --summary-json "$OUT/timeline-summary.json"
+
+echo "== ioc_scanner: IOC 리포트 =="
+python3 -m forenzer_dfir.ioc_scanner examples/sample_logs \
+    --format markdown --output "$OUT/ioc.md" --mask-private
+
+echo "== m365_audit_triage: 감사 로그 트리아지 =="
+python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample.csv \
+    --allow-cidr examples/sample_m365/office-cidrs.txt \
+    --format markdown --output "$OUT/triage.md"
+
+echo
+echo "완료. 결과: $OUT/"

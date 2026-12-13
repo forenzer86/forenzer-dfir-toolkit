@@ -1,0 +1,203 @@
+# 포렌져 — 기업 포렌식 · IT감사 실무 도구
+
+감사 현장에서 "이거 매번 손으로 하나?" 싶었던 일을 조금씩 코드로 옮기고 있습니다.
+수사 포렌식용 도구가 아니라 **기업 감사·내부조사** 맥락에서, 증거를 다루는 사람이
+자기 손으로 돌려 보고 결과를 설명할 수 있는 작은 CLI들을 모았습니다.
+
+외부 패키지는 쓰지 않습니다. Python 3.9 이상 표준 라이브러리만으로 동작하고,
+저장소를 받아 그 자리에서 바로 실행할 수 있습니다.
+
+```
+forenzer_dfir/
+  hash_manifest.py      파일 해시 매니페스트 생성·검증
+  timeline_builder.py   파일시스템 타임라인 생성·필터
+  ioc_scanner.py        로그에서 IOC 추출·집계
+  m365_audit_triage.py  M365 감사 로그 고위험 이벤트 트리아지
+tests/                  unittest 4종 (76 케이스)
+examples/               합성 샘플 (실제 자료 없음)
+```
+
+## 왜 이렇게 만들었나
+
+감사 요청이 들어오면 대개 시간이 없습니다. "이 폴더 그대로인지 확인해 주세요",
+"누가 언제 이 파일들을 건드렸나요", "이 로그에서 의심스러운 것만 뽑아 주세요" 같은
+질문에 답하려면 손으로 훑는 대신 기준을 정해 두고 같은 방식으로 돌릴 수 있어야 합니다.
+그래서 네 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
+구분**하도록 맞췄습니다. 자동화에 끼워 넣거나, 나중에 "그때 이렇게 돌렸다"를 보여 주기
+좋게 하려는 것입니다.
+
+동시에, 이 도구들이 판단을 대신하지는 않습니다. 대량 다운로드는 백업 클라이언트도
+합니다. 사설 IP는 대개 정상 자산입니다. 결과는 후보 목록이고, 결론은 사람이 맥락을
+보고 내려야 합니다. README의 각 도구 설명에도 그 경계를 적어 두었습니다.
+
+## 1. `hash_manifest` — 그 시점의 파일 목록을 해시로 남긴다
+
+증거 수집 직후의 파일 목록·크기·수정 시각·해시를 매니페스트로 남기고, 나중에 같은
+디렉터리를 다시 훑어 **추가·누락·내용 변경·시각만 변경**을 가려냅니다.
+
+```bash
+# SHA-256과 MD5를 함께 기록
+python3 -m forenzer_dfir.hash_manifest create ./evidence \
+    --output manifest.json --algo sha256,md5
+
+# 엑셀로 열어 보기 좋은 CSV
+python3 -m forenzer_dfir.hash_manifest create ./evidence \
+    --output manifest.csv --format csv
+
+# 검증: 변경 없으면 0, 추가/누락/변경이 있으면 1
+python3 -m forenzer_dfir.hash_manifest verify manifest.json
+python3 -m forenzer_dfir.hash_manifest verify manifest.csv --root ./evidence --json
+```
+
+CSV 매니페스트에는 디렉터리 경로가 들어가지 않으므로 검증할 때 `--root`로 지정합니다.
+내용이 같고 mtime만 바뀐 파일은 `metadata_changed`로 따로 세어, "복사만 다시 했다"와
+"내용이 바뀌었다"를 구분합니다. 심볼릭 링크는 기본적으로 따라가지 않습니다. 증거
+디렉터리 밖의 파일이 목록에 섞여 들어가는 것을 막기 위해서입니다.
+
+## 2. `timeline_builder` — 흩어진 시각을 한 줄로 세운다
+
+디렉터리의 mtime/ctime/atime을 축으로 삼아 시간순 타임라인을 만듭니다. 특정 시간 창,
+야간 구간, 확장자로 걸러 볼 수 있고, 짧은 시간에 이벤트가 몰린 구간(burst)을 표시합니다.
+
+```bash
+# 기본: mtime 기준 CSV 타임라인
+python3 -m forenzer_dfir.timeline_builder build ./evidence --output timeline.csv
+
+# 사건 당일 야간(22시~6시)만, 5분 안에 5건 이상 몰린 구간 표시
+python3 -m forenzer_dfir.timeline_builder build ./evidence --axis mtime \
+    --start "2026-12-01 00:00" --end "2026-12-02 00:00" \
+    --only-night --burst-window 300 --burst-min-count 5 \
+    --output night.json --format json
+```
+
+ctime은 POSIX에서 inode 변경 시각이라 파일명·권한·소유자가 바뀔 때도 갱신됩니다.
+mtime과 ctime이 크게 벌어진 파일은 "내용은 그대로인데 메타데이터만 바뀐" 경우라
+따로 눈여겨볼 만한데, 이 도구는 세 시각을 모두 결과에 남겨 그 차이를 지우지 않습니다.
+`birth` 축은 파일시스템이 생성 시각을 제공할 때만 쓸 수 있습니다.
+
+## 3. `ioc_scanner` — 로그에서 다시 찾아볼 값만 뽑는다
+
+텍스트·로그에서 IPv4, 도메인, URL, 이메일, SHA-256/SHA-1/MD5를 추출해 중복을 제거하고
+등장 횟수와 출처 파일을 셉니다. 사내 IP를 그대로 공유하기 어려운 상황을 위해 제외와
+마스킹, 그리고 그대로 붙여 넣을 수 있는 defang 출력을 넣었습니다.
+
+```bash
+# Markdown 리포트, 사내 IP는 호스트 부분만 가림
+python3 -m forenzer_dfir.ioc_scanner ./logs \
+    --format markdown --output ioc-report.md --mask-private
+
+# 공유용 defang + 특정 유형만
+python3 -m forenzer_dfir.ioc_scanner auth.log \
+    --types ipv4,domain,sha256 --defang --format json
+
+# CI에서 "지표가 하나라도 나오면 실패"로 쓰기
+python3 -m forenzer_dfir.ioc_scanner ./logs --fail-on-ioc
+```
+
+`--exclude-private`는 사설·예약 대역을 아예 빼고, `--mask-private`는 `10.20.30.40`을
+`10.x.x.x`처럼 가립니다. 도메인은 TLD 목록으로 검사해 `config.json`, `setup.exe` 같은
+파일명이 도메인으로 잡히는 것을 줄였습니다(`--no-tld-check`로 끌 수 있음).
+바이너리로 보이는 파일은 건너뜁니다.
+
+## 4. `m365_audit_triage` — 감사 로그에서 먼저 볼 것만 추린다
+
+M365 Unified Audit Log를 CSV 또는 JSON으로 내보낸 뒤, 사람이 먼저 확인해야 할
+이벤트를 규칙으로 훑습니다.
+
+```bash
+python3 -m forenzer_dfir.m365_audit_triage ./audit_log.csv \
+    --format markdown --output triage.md
+
+# 조직이 쓰는 IP 대역을 알려 주면 그 밖의 로그인을 표시
+python3 -m forenzer_dfir.m365_audit_triage ./audit_log.json \
+    --allow-cidr office-cidrs.txt --work-hours 9:00-18:00 --fail-on high
+```
+
+기본으로 보는 항목은 이렇습니다.
+
+- 짧은 창(기본 10분) 안에 임계 건수(기본 20건)를 넘는 파일 다운로드·열람
+- 업무 시간(기본 8~19시, Asia/Seoul) 밖 로그인, 허용 대역 밖 IP 로그인
+- 짧은 시간에 반복된 로그인 실패
+- 메일 자동전달·리디렉션 흔적이 있는 사서함 규칙 생성/변경
+- 사서함 권한(FullAccess, SendAs 등) 부여
+- OAuth 앱 동의·서비스 주체 추가, 관리 역할 할당
+- 짧은 시간에 몰린 대량 삭제
+
+필드 이름은 내보내기 방식마다 달라서(`CreationDate`/`CreationTime`, `UserId`/
+`UserPrincipalName`, `ClientIP`/`ActorIpAddress` 등) 주요 별칭을 흡수합니다.
+시각은 UTC로 결과에 남기고, 업무 시간 판정에만 `--business-tz`를 씁니다.
+
+## 샘플로 바로 돌려 보기
+
+`examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
+
+```bash
+git clone https://github.com/forenzer86/forenzer-dfir-toolkit.git
+cd forenzer-dfir-toolkit
+
+python3 -m forenzer_dfir.hash_manifest create examples/sample_evidence -o out/manifest.json
+python3 -m forenzer_dfir.hash_manifest verify out/manifest.json
+python3 -m forenzer_dfir.timeline_builder build examples/sample_evidence -o out/timeline.csv
+python3 -m forenzer_dfir.ioc_scanner examples/sample_logs --format markdown -o out/ioc.md
+python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample.csv \
+    --allow-cidr examples/sample_m365/office-cidrs.txt --format markdown -o out/triage.md
+```
+
+`examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
+`.gitignore`에 들어 있습니다.
+
+## 테스트
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 76개 케이스가 돌아갑니다. 네 도구 모두
+CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
+바로 확인할 수 있습니다.
+
+## 쓰기 전에
+
+이 저장소는 **도구**이고, 도구를 어떻게 쓰는지는 각자의 몫입니다. 다만 몇 가지는
+분명히 적어 둡니다.
+
+- 실제 사건 증거에 그대로 쓰지 마세요. 수집 순서와 보관 이력(chain of custody)이
+  남지 않으면 증거로서의 가치를 잃기 쉽습니다. 이 도구의 매니페스트는 그 이력의
+  일부를 도울 뿐, 대신하지 않습니다.
+- 개인정보·통신비밀 관련 법령과 사내 규정 검토는 사용하는 조직의 책임입니다.
+  임직원 단말이나 메일을 조사할 때는 적법성 검토가 먼저입니다.
+- 로그와 결과 파일에는 계정명·IP·파일 경로가 그대로 들어갑니다. 공유 전에
+  `--mask-private`/`--defang`을 쓰고, 외부로 내보낼 때는 한 번 더 확인하세요.
+- 테넌트 ID, API 키, 실제 증거 파일은 이 저장소에 올리지 않습니다. `.gitignore`에
+  흔한 증거 확장자와 `.env`를 넣어 두었지만, 그것만 믿지는 마세요.
+
+## 글과 채널
+
+도구를 만들며 들었던 생각은 글로도 남기고 있습니다.
+
+- 브런치: <https://brunch.co.kr/@forenzer>
+- 네이버 블로그: <https://blog.naver.com/tnalsrla2002>
+- 유튜브: <https://www.youtube.com/@forenzer>
+
+## English summary
+
+Small, dependency-free Python CLIs for corporate forensics and IT audit work:
+
+- `hash_manifest` — build and verify SHA-256/SHA-1/MD5 file manifests (JSON/CSV),
+  separating content changes from timestamp-only changes.
+- `timeline_builder` — filesystem timelines by mtime/ctime/atime with time-window,
+  night-hour and burst detection filters.
+- `ioc_scanner` — extract and count IPv4, domains, URLs, emails and hashes from logs,
+  with private-IP exclusion/masking and defanged output.
+- `m365_audit_triage` — triage Microsoft 365 Unified Audit Log exports for bulk
+  downloads, off-hours/untrusted-IP sign-ins, inbox forwarding rules, permission and
+  role changes, app consent, and mass deletion.
+
+Python 3.9+, standard library only. Run `python3 -m unittest discover -s tests`.
+The `examples/` data is entirely synthetic. Not a substitute for proper evidence
+handling, legal review, or an investigation — it only narrows down what a human
+should look at first.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
