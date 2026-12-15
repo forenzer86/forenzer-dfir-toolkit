@@ -15,7 +15,8 @@ forenzer_dfir/
   m365_audit_triage.py  M365 감사 로그 고위험 이벤트 트리아지
   email_forensics.py    메일 헤더·첨부·URL 위조 신호 분석
   access_audit_diff.py  계정·권한 스냅샷 비교와 직무분리 점검
-tests/                  unittest 6종 (184 케이스)
+  evidence_reconcile.py 원천 원장과 수집 증적의 ID 대사
+tests/                  unittest 테스트
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -24,7 +25,7 @@ examples/               합성 샘플 (실제 자료 없음)
 감사 요청이 들어오면 대개 시간이 없습니다. "이 폴더 그대로인지 확인해 주세요",
 "누가 언제 이 파일들을 건드렸나요", "이 로그에서 의심스러운 것만 뽑아 주세요" 같은
 질문에 답하려면 손으로 훑는 대신 기준을 정해 두고 같은 방식으로 돌릴 수 있어야 합니다.
-그래서 여섯 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
+각 도구는 **결과를 JSON·CSV·Markdown 중 지원하는 형식으로 남기고, 종료 코드로 성공·차이·오류를
 구분**하도록 맞췄습니다. 자동화에 끼워 넣거나, 나중에 "그때 이렇게 돌렸다"를 보여 주기
 좋게 하려는 것입니다.
 
@@ -243,15 +244,17 @@ python3 -m forenzer_dfir.access_audit_diff roster \
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
 `.gitignore`에 들어 있습니다.
 
+## `evidence_reconcile` — 건수가 같아도 놓친 ID를 찾는다
+
+이미 같은 단위로 맞춘 원천 원장과 수집 CSV를 비교합니다. 누락·예상 밖 ID·중복·제외 불일치를 구분하며, 원천 추출의 완전성이나 통제 작동 여부 자체를 검증하지는 않습니다. [실행 예제와 종료 코드](README-evidence-reconcile.md)를 참고하세요.
+
 ## 테스트
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 184개 케이스가 돌아갑니다. 여섯 도구 모두
-CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
-바로 확인할 수 있습니다.
+정상 케이스, 경계값, 샘플 데이터 검증으로 종료 코드와 출력 형식을 확인합니다.
 
 ## 쓰기 전에
 
@@ -296,6 +299,9 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
   an HR roster: new and revoked accounts/grants, privileged escalation, terminated or
   suspended accounts still holding access, unmatched accounts, and segregation-of-duties
   candidate pairs (built-in request/approve rule plus a JSON policy of glob patterns).
+
+- `evidence_reconcile` — compare pre-aligned source and collected evidence CSV IDs,
+  with optional approved exclusions and a counts-only report.
 
 Python 3.9+, standard library only. Run `python3 -m unittest discover -s tests`.
 The `examples/` data is entirely synthetic. Not a substitute for proper evidence
