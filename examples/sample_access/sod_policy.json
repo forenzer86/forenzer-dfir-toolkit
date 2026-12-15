@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "id": "payroll_master_vs_payroll_execute",
+      "title": "급여 기준 정보 관리와 급여 지급의 겸직",
+      "left": ["HR.PAYROLL.MASTER", "*.PAYROLL.MAINTAIN"],
+      "right": ["HR.PAYROLL.EXECUTE", "*.PAYROLL.PAY"]
+    },
+    {
+      "id": "customer_data_vs_marketing_export",
+      "title": "고객 데이터 조회와 대량 반출의 겸직",
+      "left": ["*.CUSTOMER.READ"],
+      "right": ["*.CUSTOMER.EXPORT"]
+    }
+  ]
+}

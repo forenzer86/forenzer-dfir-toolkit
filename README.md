@@ -14,7 +14,8 @@ forenzer_dfir/
   ioc_scanner.py        로그에서 IOC 추출·집계
   m365_audit_triage.py  M365 감사 로그 고위험 이벤트 트리아지
   email_forensics.py    메일 헤더·첨부·URL 위조 신호 분석
-tests/                  unittest 5종 (118 케이스)
+  access_audit_diff.py  계정·권한 스냅샷 비교와 직무분리 점검
+tests/                  unittest 6종 (184 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -23,7 +24,7 @@ examples/               합성 샘플 (실제 자료 없음)
 감사 요청이 들어오면 대개 시간이 없습니다. "이 폴더 그대로인지 확인해 주세요",
 "누가 언제 이 파일들을 건드렸나요", "이 로그에서 의심스러운 것만 뽑아 주세요" 같은
 질문에 답하려면 손으로 훑는 대신 기준을 정해 두고 같은 방식으로 돌릴 수 있어야 합니다.
-그래서 다섯 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
+그래서 여섯 도구 모두 **결과를 JSON/CSV/Markdown으로 남기고, 종료 코드로 성공·차이·오류를
 구분**하도록 맞췄습니다. 자동화에 끼워 넣거나, 나중에 "그때 이렇게 돌렸다"를 보여 주기
 좋게 하려는 것입니다.
 
@@ -164,6 +165,54 @@ URL이 섞여 있는지, 서비스 이름이 발신 도메인에 없는지를 �
 모두 통과해도 계정이 탈취된 메일은 통과합니다. 첨부를 실행하거나 압축을 풀지도
 않습니다. 남는 것은 "사람이 먼저 볼 자리"와 그 근거입니다.
 
+## 6. `access_audit_diff` — 지난번과 무엇이 달라졌는지 한눈에
+
+권한 감사에서 시간을 잡아먹는 쪽은 "지금 무엇이 잘못됐나"보다 "지난번 이후 무엇이
+달라졌나"입니다. 전월 말 스냅샷과 이번 달 스냅샷을 나란히 놓고 그사이에 생긴 계정과
+권한, 조용히 사라진 계정과 권한을 세고, 인사 원장과 맞춰 퇴직자 계정이 아직 살아
+있는지 봅니다. 마지막으로 한 사람이 요청과 승인을 동시에 가진 직무분리(SoD) 후보를
+표시합니다.
+
+```bash
+# 두 시점 비교: 신규·회수 계정과 권한, 퇴직자 잔존, 직무분리 후보
+python3 -m forenzer_dfir.access_audit_diff diff before.csv after.csv \
+    --roster hr_roster.csv --format markdown --output access-diff.md
+
+# 인사 원장과 현재 시스템 계정만 대조
+python3 -m forenzer_dfir.access_audit_diff roster accounts.csv \
+    --roster hr_roster.csv --sod-policy sod_policy.json --fail-on high
+
+# 권한 변동이 하나라도 있으면 실패 (정기 감시에 끼워 넣기)
+python3 -m forenzer_dfir.access_audit_diff diff before.csv after.csv \
+    --roster hr_roster.csv --fail-on-change --format json
+```
+
+스냅샷은 "계정 하나 + 권한 하나"를 한 줄로 적는 CSV를 가정합니다. 한 계정이 권한을
+여러 개 가지면 여러 줄로 적으면 되고, 성명·사번·부서·상태 같은 계정 정보는 첫 줄의
+값을 씁니다. 내보내기 도구마다 다른 열 이름(`Account`/`계정`, `Permission`/`권한`,
+`EmployeeID`/`사번` 등)은 별칭으로 흡수하고, `--delimiter`로 탭 구분도 받습니다.
+
+무엇을 보여 주는지는 크게 세 갈래입니다.
+
+- **바뀐 것**: 기준 스냅샷에 없던 계정, 새로 붙은 권한과 사라진 권한. 새 권한 중
+  권한 이름에 `admin`, `root`, `dba`, `fullcontrol` 같은 관리자급 표지가 있으면
+  High로 올리고, 역할(직무)이 관리자급으로 바뀐 경우도 따로 표시합니다.
+- **남아 있는 것**: 인사 원장상 퇴직·휴직인데 계정과 권한이 살아 있는 경우,
+  원장에서 사번·계정·메일 어느 것으로도 찾지 못한 계정, 스냅샷 상태와 원장이
+  어긋난 경우. `--as-of`로 기준일을 주면 퇴직일이 지난 원장 행을 퇴직으로 봅니다.
+- **겹쳐 있는 것**: 같은 업무 영역의 요청 계열(`.REQUEST`)과 승인 계열
+  (`.APPROVE`)을 한 계정이 같이 가진 경우를 자동으로 찾고, `--sod-policy` JSON에
+  적어 둔 glob 패턴 쌍(예: 급여 기준 관리 ↔ 급여 지급 실행)으로 조직의 실제 상충
+  조합을 더할 수 있습니다.
+
+여기서도 경계는 분명합니다. 관리자급 판정은 권한 이름의 키워드와 패턴에 기대는
+휴리스틱이라, 권한 이름을 `시스템.업무.동작`처럼 규칙적으로 붙여 둘수록 정확해집니다.
+직무분리 후보는 작은 조직에서 업무 형편상 겸직으로 승인해 둔 경우가 적지 않으니
+"위반"이 아니라 "확인할 조합"으로 읽어야 합니다. 서비스 계정은 원장에 없는 것이
+당연하므로 `--exclude-account '^svc-'`처럼 미리 빼 두고, 그래도 남는 미등록 계정만
+사람이 보는 편이 낫습니다. 기준 스냅샷이 비어 있으면 모든 계정이 신규로 보이므로
+첫 회차는 `roster` 모드로 현재 상태부터 정리하는 쪽을 권합니다.
+
 ## 샘플로 바로 돌려 보기
 
 `examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
@@ -180,6 +229,15 @@ python3 -m forenzer_dfir.m365_audit_triage examples/sample_m365/audit_log_sample
     --allow-cidr examples/sample_m365/office-cidrs.txt --format markdown -o out/triage.md
 python3 -m forenzer_dfir.email_forensics examples/sample_email \
     --format markdown -o out/email-report.md --defang
+python3 -m forenzer_dfir.access_audit_diff diff \
+    examples/sample_access/accounts_baseline.csv examples/sample_access/accounts_current.csv \
+    --roster examples/sample_access/hr_roster.csv \
+    --sod-policy examples/sample_access/sod_policy.json \
+    --exclude-account '^svc-' --format markdown -o out/access-diff.md
+python3 -m forenzer_dfir.access_audit_diff roster \
+    examples/sample_access/accounts_current.csv \
+    --roster examples/sample_access/hr_roster.csv --exclude-account '^svc-' \
+    --format json -o out/access-roster.json
 ```
 
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
@@ -191,7 +249,7 @@ python3 -m forenzer_dfir.email_forensics examples/sample_email \
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 118개 케이스가 돌아갑니다. 다섯 도구 모두
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 184개 케이스가 돌아갑니다. 여섯 도구 모두
 CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
 바로 확인할 수 있습니다.
 
@@ -234,6 +292,10 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
 - `email_forensics` — read `.eml` headers (From/Reply-To/Return-Path mismatches,
   SPF/DKIM/DMARC verdicts, display-name spoofing, Received hop chain), extract body
   URLs (with defang), and hash attachments while flagging risky or double extensions.
+- `access_audit_diff` — diff two account/permission snapshots or compare one against
+  an HR roster: new and revoked accounts/grants, privileged escalation, terminated or
+  suspended accounts still holding access, unmatched accounts, and segregation-of-duties
+  candidate pairs (built-in request/approve rule plus a JSON policy of glob patterns).
 
 Python 3.9+, standard library only. Run `python3 -m unittest discover -s tests`.
 The `examples/` data is entirely synthetic. Not a substitute for proper evidence

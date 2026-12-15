@@ -14,6 +14,10 @@
 | `sample_m365/office-cidrs.txt` | 허용 IP 대역 예시 |
 | `sample_email/normal_sample.eml` | email_forensics 대상 (정상 메일·인증 통과·무해한 첨부) |
 | `sample_email/phishing_sample.eml` | 같은 도구의 의심 메일 (스푸핑·인증 실패·이중 확장자 첨부) |
+| `sample_access/accounts_baseline.csv` | access_audit_diff 기준 시점 스냅샷 (2026-11-30 가정) |
+| `sample_access/accounts_current.csv` | 같은 도구의 현재 스냅샷 (신규 계정·권한 상승·퇴직자 잔존 심음) |
+| `sample_access/hr_roster.csv` | 인사 원장 예시 (사번·가명·퇴직일) |
+| `sample_access/sod_policy.json` | 직무분리 정책 예시 (glob 패턴 쌍) |
 
 ## 한 번에 돌려 보기
 
@@ -47,3 +51,19 @@
 대역의 평범한 프록시 접속, `config.json` 같은 파일명이 도메인으로 오인되지 않는지
 확인하는 문자열들입니다. 탐지 도구는 "무엇을 잡았나"만큼 "무엇을 잡지 않았나"로
 검증해야 하기 때문입니다.
+
+권한 샘플에도 같은 원칙을 적용했습니다.
+
+- `jiho.seo`: 인사 원장상 2026-11-30 퇴직인데 계정과 권한 2건이 그대로 남아 있음
+- `chaewon.yoon`: 인사 원장상 휴직인데 운영 배포 권한 보유
+- `haneul.kim`: 기준 시점 이후 `ERP.AP.APPROVE`가 붙어 요청·승인 겸직이 됨
+- `yujin.choi`: `HR.PAYROLL.EXECUTE`가 붙어 `sod_policy.json` 첫 규칙에 걸림
+- `minseo.jung`: `DB.ADMIN` 신규 부여, `DB.CUSTOMER.READ`는 회수됨
+- `seojun.park`: 역할이 `IT 운영`에서 `IT 관리자`로 바뀜
+- `haram.lim`: 기준 스냅샷에 없던 신규 계정
+- `audit-temp`: 현재 스냅샷에서 사라진 임시 계정
+- `vendor-portal`: 인사 원장에 없는 외부 계정 (서비스 계정 `svc-etl`은 `--exclude-account`로 제외)
+
+반대로 `doyun.lee`의 거래처 관리·지급 실행 겸직은 기준 시점에도 이미 있던 항목이라
+"변경"에는 잡히지 않고 직무분리 후보로만 남습니다. diff가 놓치는 기존 위반을
+현재 상태 점검이 메우는지 확인하는 용도입니다.

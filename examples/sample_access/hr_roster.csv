@@ -1,0 +1,11 @@
+# 합성 인사 원장. 사번·가명·부서는 모두 예시입니다.
+employee_id,name,department,status,email,termination_date,account
+EMP-1001,김하늘,재무팀,재직,haneul.kim@example.com,,haneul.kim
+EMP-1002,이도윤,재무팀,재직,doyun.lee@example.com,,doyun.lee
+EMP-1003,박서준,IT팀,재직,seojun.park@example.com,,seojun.park
+EMP-1004,최유진,인사팀,재직,yujin.choi@example.com,,yujin.choi
+EMP-1005,정민서,영업팀,재직,minseo.jung@example.com,,minseo.jung
+EMP-1007,서지호,개발팀,퇴직,jiho.seo@example.com,2026-11-30,jiho.seo
+EMP-1008,윤채원,개발팀,휴직,chaewon.yoon@example.com,,chaewon.yoon
+EMP-1009,임하람,재무팀,재직,haram.lim@example.com,,haram.lim
+EMP-1010,강예린,영업팀,재직,yerin.kang@example.com,,yerin.kang

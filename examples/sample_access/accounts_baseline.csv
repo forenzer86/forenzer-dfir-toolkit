@@ -1,0 +1,17 @@
+# 합성 기준 스냅샷 (2026-11-30). 실제 회사·인물·시스템과 무관합니다.
+account,name,employee_id,department,status,email,system,entitlement,role,granted_at
+haneul.kim,김하늘,EMP-1001,재무팀,재직,haneul.kim@example.com,ERP,ERP.AP.REQUEST,재무 담당,2025-03-02
+haneul.kim,김하늘,EMP-1001,재무팀,재직,haneul.kim@example.com,ERP,ERP.VENDOR.MASTER,재무 담당,2025-03-02
+doyun.lee,이도윤,EMP-1002,재무팀,재직,doyun.lee@example.com,ERP,ERP.AP.APPROVE,재무 팀장,2024-08-19
+doyun.lee,이도윤,EMP-1002,재무팀,재직,doyun.lee@example.com,ERP,ERP.PAYMENT.EXECUTE,재무 팀장,2024-08-19
+doyun.lee,이도윤,EMP-1002,재무팀,재직,doyun.lee@example.com,ERP,ERP.VENDOR.MASTER,재무 팀장,2025-01-12
+seojun.park,박서준,EMP-1003,IT팀,재직,seojun.park@example.com,AD,AD.DOMAIN.ADMIN,IT 운영,2024-01-08
+seojun.park,박서준,EMP-1003,IT팀,재직,seojun.park@example.com,M365,M365.EXCHANGE.ADMIN,IT 운영,2024-01-08
+yujin.choi,최유진,EMP-1004,인사팀,재직,yujin.choi@example.com,HR,HR.PAYROLL.MASTER,인사 담당,2025-06-01
+minseo.jung,정민서,EMP-1005,영업팀,재직,minseo.jung@example.com,CRM,DB.CUSTOMER.READ,영업 담당,2025-02-10
+jiho.seo,서지호,EMP-1007,개발팀,재직,jiho.seo@example.com,DB,DB.PAYMENT.WRITE,개발 담당,2025-04-14
+jiho.seo,서지호,EMP-1007,개발팀,재직,jiho.seo@example.com,ERP,ERP.VENDOR.MASTER,개발 담당,2025-04-14
+chaewon.yoon,윤채원,EMP-1008,개발팀,재직,chaewon.yoon@example.com,CICD,CICD.PROD.DEPLOY,개발 담당,2025-05-20
+audit-temp,임시감사,EMP-2001,감사팀,재직,audit-temp@example.com,ERP,ERP.AP.REQUEST,외부 감사,2026-11-02
+svc-etl,ETL 서비스,,데이터팀,활성,svc-etl@example.com,DW,DW.ETL.RUN,서비스 계정,2024-01-01
+vendor-portal,거래처 포털,,,활성,vendor-portal@partner.example,PORTAL,PORTAL.VENDOR.READ,외부 사용자,2026-10-05
