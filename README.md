@@ -276,7 +276,7 @@ python3 -m unittest discover -s tests -v
 도구를 만들며 들었던 생각은 글로도 남기고 있습니다.
 
 - 브런치: <https://brunch.co.kr/@forenzer>
-- 네이버 블로그: <https://blog.naver.com/tnalsrla2002>
+- 네이버 블로그: <https://blog.naver.com/forenzer>
 - 유튜브: <https://www.youtube.com/@forenzer>
 
 ## English summary
