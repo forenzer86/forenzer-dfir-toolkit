@@ -17,6 +17,7 @@ forenzer_dfir/
   access_audit_diff.py  계정·권한 스냅샷 비교와 직무분리 점검
   evidence_reconcile.py 원천 원장과 수집 증적의 ID 대사
   auth_log_triage.py    SSH·웹 인증 로그 브루트포스·이상 로그인 트리아지
+  log_checkpoint_audit.py  수집 확인 신호의 시간 구간 공백 점검
 tests/                  unittest 8종 (247 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
@@ -300,6 +301,10 @@ python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
 ## `evidence_reconcile` — 건수가 같아도 놓친 ID를 찾는다
 
 이미 같은 단위로 맞춘 원천 원장과 수집 CSV를 비교합니다. 누락·예상 밖 ID·중복·제외 불일치를 구분하며, 원천 추출의 완전성이나 통제 작동 여부 자체를 검증하지는 않습니다. [실행 예제와 종료 코드](README-evidence-reconcile.md)를 참고하세요.
+
+## log_checkpoint_audit — 사건이 없었나, 볼 수 없었나
+
+독립적으로 정한 수집원 목록과 정기 점검 신호를 대조해, 수집 확인이 없는 시간 구간을 찾습니다. 로그가 모두 도착했다는 보증은 아닙니다. [실행 예제와 해석 기준](README-log-checkpoint-audit.md)을 참고하세요.
 
 ## 테스트
 
