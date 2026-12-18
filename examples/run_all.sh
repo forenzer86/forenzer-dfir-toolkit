@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 예제 자료로 여섯 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
+# 예제 자료로 일곱 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -46,6 +46,16 @@ python3 -m forenzer_dfir.access_audit_diff roster \
     --roster examples/sample_access/hr_roster.csv \
     --exclude-account '^svc-' \
     --format json --output "$OUT/access-roster.json"
+
+echo "== auth_log_triage: SSH·웹 인증 로그 트리아지 =="
+python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
+    --allow-cidr examples/sample_auth/allow-cidrs.txt \
+    --mask-private --syslog-year 2026 \
+    --format markdown --output "$OUT/auth-triage.md"
+python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
+    --allow-cidr examples/sample_auth/allow-cidrs.txt \
+    --mask-private --syslog-year 2026 \
+    --format json --output "$OUT/auth-triage.json"
 
 echo
 echo "완료. 결과: $OUT/"

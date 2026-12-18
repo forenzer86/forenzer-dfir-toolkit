@@ -16,7 +16,8 @@ forenzer_dfir/
   email_forensics.py    메일 헤더·첨부·URL 위조 신호 분석
   access_audit_diff.py  계정·권한 스냅샷 비교와 직무분리 점검
   evidence_reconcile.py 원천 원장과 수집 증적의 ID 대사
-tests/                  unittest 테스트
+  auth_log_triage.py    SSH·웹 인증 로그 브루트포스·이상 로그인 트리아지
+tests/                  unittest 8종 (247 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -214,6 +215,55 @@ python3 -m forenzer_dfir.access_audit_diff diff before.csv after.csv \
 사람이 보는 편이 낫습니다. 기준 스냅샷이 비어 있으면 모든 계정이 신규로 보이므로
 첫 회차는 `roster` 모드로 현재 상태부터 정리하는 쪽을 권합니다.
 
+## 7. `auth_log_triage` — 인증 로그에서 먼저 볼 로그인만 추린다
+
+"어젯밤에 누가 계속 로그인을 시도했다더라"는 말은 대개 로그 파일 한가운데서 시작됩니다.
+Linux `auth.log`나 `secure`에는 sshd가 남긴 실패·성공·Invalid user 줄이 시간순으로 쌓여
+있고, 웹 서비스라면 로그인 API가 JSONL이나 CSV로 남긴 기록이 따로 있습니다. 두 로그를
+한 번에 넘기며 같은 기준으로 훑어, 사람이 먼저 볼 만한 로그인만 골라내는 도구입니다.
+
+```bash
+# SSH auth.log 한 파일을 Markdown 리포트로 (사설 IP는 가림)
+python3 -m forenzer_dfir.auth_log_triage /var/log/auth.log \
+    --format markdown --output auth-triage.md --mask-private
+
+# SSH 로그와 웹 인증 로그를 함께, 사내 대역을 알려 주고
+python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
+    --allow-cidr examples/sample_auth/allow-cidrs.txt \
+    --mask-private --format json --fail-on high
+
+# 정기 점검에 끼워 넣기: High 항목이 하나라도 있으면 종료 코드 1
+python3 -m forenzer_dfir.auth_log_triage /var/log/auth.log \
+    --brute-threshold 8 --success-fail-threshold 5 --fail-on high
+```
+
+SSH 로그는 고전 syslog 시각(`Dec 18 02:15:01`)과 ISO 시각을 모두 읽고, 연도가 없는
+시각에는 `--syslog-year`(기본 현재 연도)를 붙입니다. `Failed password`뿐 아니라
+`Failed publickey`, `Invalid user`, `Accepted password/publickey` 줄을 인증 결정으로
+보고, 세션 열림·PAM 잡음·CRON 같은 줄은 실패로 세지 않고 미해석 줄 수에만 남깁니다.
+웹 로그는 확장자와 첫 줄을 보고 JSONL·CSV를 가려내며, `timestamp`/`time`, `user`/`username`,
+`src_ip`/`client_ip`, `status`/`result`/`event`, `user_agent` 같은 흔한 별칭을
+흡수합니다(`--input-format`으로 형식을 고정할 수도 있습니다). 깨진 줄이 섞여 있어도
+멈추지 않고 건너뛴 뒤, 몇 줄을 건너뛰었는지 결과에 함께 적습니다.
+
+무엇을 잡는지도 정해 두었습니다. 한 IP가 짧은 시간에 임계 건수(기본 5건, 10분)를 넘겨
+실패하면 `brute_force_ip`, 그 실패가 서로 다른 계정 이름 여러 개(기본 5개, 15분)로
+흩어지면 `password_spray`로 올립니다. 실패가 쌓인 직후 같은 IP나 같은 계정에서 성공이
+나오면 `brute_force_success`로 High에 두고 성공 직전 창의 실패 건수를 함께 적습니다.
+심야 시간(기본 00:00~06:00, `--site-tz` 기준, `--night-hours`로 조정)의 성공은
+`success_off_hours`, 로그 기간 안에서 처음 보이는 IP의 성공은 `success_new_ip`입니다.
+`--allow-cidr`로 사내 대역을 알려 주면 그 밖에서 성공한 로그인을 `success_untrusted_ip`로
+따로 세고, 존재하지 않는 계정 이름(`Invalid user`)이 반복되면 `invalid_user_repeat`으로
+묶습니다.
+
+여기서도 결과는 후보 목록입니다. 같은 IP의 반복 실패는 오래된 비밀번호를 가진 자동화
+계정이나 관리 스크립트의 오설정에서도 나오고, 야간 로그인은 교대 근무나 해외 출장일 수
+있습니다. 처음 보이는 IP는 수집 기간이 짧으면 정상 사용자도 모두 처음에는 새 IP로
+잡힙니다. sshd는 한 번의 시도에 `Invalid user` 줄과 `Failed password for invalid user`
+줄을 함께 남기므로 같은 시도가 두 줄로 셀 수 있다는 점도 감안해 기준을 잡으세요.
+공유용 리포트에는 `--mask-private`를 붙이면 되고, 사설·예약 대역 IP는 기존 `ioc_scanner`와
+같은 규칙으로 가려집니다.
+
 ## 샘플로 바로 돌려 보기
 
 `examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
@@ -239,6 +289,9 @@ python3 -m forenzer_dfir.access_audit_diff roster \
     examples/sample_access/accounts_current.csv \
     --roster examples/sample_access/hr_roster.csv --exclude-account '^svc-' \
     --format json -o out/access-roster.json
+python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
+    --allow-cidr examples/sample_auth/allow-cidrs.txt \
+    --mask-private --syslog-year 2026 --format markdown -o out/auth-triage.md
 ```
 
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
@@ -254,7 +307,9 @@ python3 -m forenzer_dfir.access_audit_diff roster \
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증으로 종료 코드와 출력 형식을 확인합니다.
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 247개 케이스가 돌아갑니다. 모든 도구가
+CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
+바로 확인할 수 있습니다.
 
 ## 쓰기 전에
 
@@ -299,6 +354,9 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
   an HR roster: new and revoked accounts/grants, privileged escalation, terminated or
   suspended accounts still holding access, unmatched accounts, and segregation-of-duties
   candidate pairs (built-in request/approve rule plus a JSON policy of glob patterns).
+- `auth_log_triage` — triage SSH `auth.log`/`secure` and web JSONL/CSV auth logs for
+  brute-force and password-spray bursts, failures right before a successful login,
+  off-hours and first-seen/untrusted-IP successes, and repeated invalid-user attempts.
 
 - `evidence_reconcile` — compare pre-aligned source and collected evidence CSV IDs,
   with optional approved exclusions and a counts-only report.

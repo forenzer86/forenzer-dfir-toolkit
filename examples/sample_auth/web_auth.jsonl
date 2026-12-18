@@ -1,0 +1,9 @@
+{"timestamp": "2026-12-18T03:12:05+09:00", "user": "hana.lee@example.com", "src_ip": "203.0.113.44", "status": "login_failed", "user_agent": "Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0"}
+{"timestamp": "2026-12-18T03:12:09+09:00", "user": "hana.lee@example.com", "src_ip": "203.0.113.44", "status": "login_failed", "user_agent": "Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0"}
+{"timestamp": "2026-12-18T03:12:14+09:00", "user": "hana.lee@example.com", "src_ip": "203.0.113.44", "status": "login_failed", "user_agent": "Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0"}
+{"timestamp": "2026-12-18T03:12:20+09:00", "user": "hana.lee@example.com", "src_ip": "203.0.113.44", "status": "success", "user_agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0"}
+{"timestamp": "2026-12-18T10:05:00+09:00", "user": "junho.seo@example.com", "src_ip": "203.0.113.60", "status": "success", "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"}
+{"timestamp": "2026-12-18T10:06:00+09:00", "user": "broken
+{"timestamp": "2026-12-18T10:07:00+09:00", "user": "ghost@example.com", "src_ip": "203.0.113.60", "status": "invalid_user", "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"}
+{"time": "2026-12-18T13:40:10+09:00", "username": "hana.lee@example.com", "client_ip": "192.0.2.50", "result": "ok", "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) Safari/17.2"}
+{"timestamp": "2026-12-18T13:41:00+09:00", "user": "junho.seo@example.com", "src_ip": "192.0.2.50", "status": "success", "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) Safari/17.2"}

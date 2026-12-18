@@ -1,0 +1,13 @@
+timestamp,user,src_ip,status,user_agent
+2026-12-18 10:20:01,alice@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:20:03,bob@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:20:05,carol@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:20:07,dave@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:20:09,erin@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:20:11,frank@example.com,198.51.100.23,login_failed,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 10:25:00,frank@example.com,192.168.10.44,success,Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) Safari/17.2
+2026-12-18 10:45:00,ghost@example.com,198.51.100.23,invalid_user,Mozilla/5.0 (Windows NT 10.0) Chrome/120.0
+2026-12-18 11:02:00,ghost@example.com,198.51.100.99,invalid_user,Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0
+2026-12-18 11:02:05,ghost@example.com,198.51.100.99,invalid_user,Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0
+2026-12-18 11:02:10,ghost@example.com,198.51.100.99,invalid_user,Mozilla/5.0 (X11; Linux x86_64) curl/8.5.0
+2026-12-18 12:05:00,alice@example.com,192.0.2.50,success,Mozilla/5.0 (Macintosh; Intel Mac OS X 14_2) Safari/17.2

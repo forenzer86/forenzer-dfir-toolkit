@@ -1,0 +1,30 @@
+Dec 18 01:12:20 web01 sshd[3601]: Accepted password for backup from 192.168.10.20 port 51000 ssh2
+Dec 18 02:15:01 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51234 ssh2
+Dec 18 02:15:04 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51235 ssh2
+Dec 18 02:15:07 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51236 ssh2
+Dec 18 02:15:10 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51237 ssh2
+Dec 18 02:15:13 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51238 ssh2
+Dec 18 02:15:16 web01 sshd[2101]: Failed password for root from 203.0.113.5 port 51239 ssh2
+Dec 18 02:15:30 web01 sshd[2102]: Invalid user admin from 203.0.113.5 port 51240
+Dec 18 02:15:33 web01 sshd[2102]: Failed password for invalid user admin from 203.0.113.5 port 51240 ssh2
+Dec 18 02:15:45 web01 sshd[2101]: Connection closed by authenticating user root 203.0.113.5 port 51241 [preauth]
+Dec 18 02:16:00 web01 sshd[2103]: Invalid user oracle from 203.0.113.5 port 51242
+Dec 18 02:16:01 web01 sshd[2103]: Failed password for invalid user oracle from 203.0.113.5 port 51242 ssh2
+Dec 18 02:31:02 web01 sshd[4101]: Failed password for deploy from 203.0.113.9 port 52001 ssh2
+Dec 18 02:31:05 web01 sshd[4101]: Failed password for deploy from 203.0.113.9 port 52002 ssh2
+Dec 18 02:31:08 web01 sshd[4101]: Failed password for deploy from 203.0.113.9 port 52003 ssh2
+Dec 18 02:31:12 web01 sshd[4104]: Accepted publickey for deploy from 203.0.113.9 port 52004 ssh2: RSA SHA256:AAAAexampleexampleexampleexampleexampleexampleexample
+Dec 18 09:05:10 web01 sshd[5101]: Accepted publickey for deploy from 192.0.2.10 port 53001 ssh2: RSA SHA256:AAAAexampleexampleexampleexampleexampleexampleexample
+Dec 18 09:05:12 web01 sshd[5102]: pam_unix(sshd:session): session opened for user deploy(uid=1001) by (uid=0)
+Dec 18 10:40:01 web02 sshd[3301]: Failed password for invalid user deploy from 198.51.100.7 port 40001 ssh2
+Dec 18 10:40:04 web02 sshd[3301]: Failed password for invalid user backup from 198.51.100.7 port 40002 ssh2
+Dec 18 10:40:07 web02 sshd[3301]: Failed password for invalid user admin from 198.51.100.7 port 40003 ssh2
+Dec 18 10:40:10 web02 sshd[3301]: Failed password for invalid user oracle from 198.51.100.7 port 40004 ssh2
+Dec 18 10:40:13 web02 sshd[3301]: Failed password for invalid user test from 198.51.100.7 port 40005 ssh2
+Dec 18 10:40:16 web02 sshd[3301]: Failed password for invalid user guest from 198.51.100.7 port 40006 ssh2
+Dec 18 14:20:33 web01 sshd[5201]: Accepted publickey for deploy from 192.0.2.10 port 53010 ssh2: RSA SHA256:AAAAexampleexampleexampleexampleexampleexampleexample
+Dec 18 14:21:02 web01 sshd[5202]: Accepted publickey for admin from 192.0.2.11 port 53011 ssh2: RSA SHA256:BBBBexampleexampleexampleexampleexampleexampleexample
+Dec 18 14:21:05 web01 sshd[5202]: pam_unix(sshd:session): session opened for user admin(uid=1002) by (uid=0)
+Dec 18 14:25:00 web01 sshd[5300]: Accepted password for analyst from 192.168.10.31 port 53020 ssh2
+Dec 18 14:30:01 web01 sshd[5400]: Failed password for analyst from 192.168.10.31 port 53030 ssh2
+Dec 18 14:31:00 web01 CRON[5401]: pam_unix(cron:session): session opened for user root(uid=0) by (uid=0)

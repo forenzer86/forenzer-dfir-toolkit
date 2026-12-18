@@ -18,6 +18,10 @@
 | `sample_access/accounts_current.csv` | 같은 도구의 현재 스냅샷 (신규 계정·권한 상승·퇴직자 잔존 심음) |
 | `sample_access/hr_roster.csv` | 인사 원장 예시 (사번·가명·퇴직일) |
 | `sample_access/sod_policy.json` | 직무분리 정책 예시 (glob 패턴 쌍) |
+| `sample_auth/auth.log` | auth_log_triage 대상 (합성 OpenSSH auth.log) |
+| `sample_auth/web_auth.jsonl` | 같은 도구의 웹 인증 JSONL 로그 (별칭 필드·깨진 줄 포함) |
+| `sample_auth/web_auth.csv` | 같은 도구의 웹 인증 CSV 로그 |
+| `sample_auth/allow-cidrs.txt` | 예제용 허용 대역 (`192.0.2.0/24`, `192.168.0.0/16`) |
 
 ## 한 번에 돌려 보기
 
@@ -67,3 +71,24 @@
 반대로 `doyun.lee`의 거래처 관리·지급 실행 겸직은 기준 시점에도 이미 있던 항목이라
 "변경"에는 잡히지 않고 직무분리 후보로만 남습니다. diff가 놓치는 기존 위반을
 현재 상태 점검이 메우는지 확인하는 용도입니다.
+
+인증 로그 샘플에도 탐지 규칙이 실제로 걸리는지 확인할 장면을 심어 두었습니다
+(`--syslog-year 2026`, `--allow-cidr examples/sample_auth/allow-cidrs.txt` 가정).
+
+- `203.0.113.5`: 02:15 무렵 root로 6번 실패한 데 이어 `Invalid user admin`·`oracle`
+  시도까지 남아 `brute_force_ip`와 `invalid_user_repeat`에 걸림
+- `203.0.113.9`: 02:31 deploy로 3번 실패한 직후 `Accepted publickey` 성공 —
+  `brute_force_success`(IP+계정), `success_off_hours`, `success_untrusted_ip`
+- `198.51.100.7`: 10:40 무렵 6개 계정 이름으로 실패를 흩뿌려 `password_spray`와
+  `brute_force_ip`에 동시에 걸림
+- `192.168.10.20`: 01:12 backup의 심야 `Accepted password` — `success_off_hours`
+  (허용 대역 안이라 `success_untrusted_ip`에는 잡히지 않음)
+- `203.0.113.44`(JSONL): 03:12 hana.lee@example.com으로 3번 실패 후 성공
+- `203.0.113.60`(JSONL): 10:05 처음 보이는 IP의 성공(`success_new_ip`), 이어 ghost@example.com
+  `invalid_user` 시도 1건
+- `198.51.100.23`(CSV): 10:20 무렵 6개 계정 이름으로 실패 — `password_spray`, `brute_force_ip`
+- `198.51.100.99`(CSV): ghost@example.com `invalid_user` 3건 — IP 범위 `invalid_user_repeat`와,
+  다른 IP(198.51.100.23, 203.0.113.60)의 같은 계정 시도까지 합친 계정 범위 항목
+- 반대로 `192.0.2.10`·`192.0.2.11`·`192.168.10.31`의 낮 시간대 성공은 허용 대역 안의
+  평범한 로그인이라 High 항목이 붙지 않음
+- `Connection closed`, `pam_unix`, `CRON`, 깨진 JSON 줄은 미해석 줄 수에만 잡힘
