@@ -22,6 +22,8 @@
 | `sample_auth/web_auth.jsonl` | 같은 도구의 웹 인증 JSONL 로그 (별칭 필드·깨진 줄 포함) |
 | `sample_auth/web_auth.csv` | 같은 도구의 웹 인증 CSV 로그 |
 | `sample_auth/allow-cidrs.txt` | 예제용 허용 대역 (`192.0.2.0/24`, `192.168.0.0/16`) |
+| `sample_browser/history_sample.csv` | browser_history_triage 대상 (방문·다운로드 혼합 CSV) |
+| `sample_browser/make_sample_db.py` | 합성 Chrome History SQLite 생성 스크립트 (실행하면 `out/sample_browser/History` 생성) |
 
 ## 한 번에 돌려 보기
 
@@ -92,3 +94,18 @@
 - 반대로 `192.0.2.10`·`192.0.2.11`·`192.168.10.31`의 낮 시간대 성공은 허용 대역 안의
   평범한 로그인이라 High 항목이 붙지 않음
 - `Connection closed`, `pam_unix`, `CRON`, 깨진 JSON 줄은 미해석 줄 수에만 잡힘
+
+브라우저 히스토리 샘플에도 탐지 규칙이 걸리도록 장면을 심어 두었습니다. CSV 샘플과
+`make_sample_db.py`가 만드는 SQLite 샘플(WebKit epoch 시각)을 함께 넣으면 이렇습니다.
+
+- `drive.google.com/drive/u/0/upload`(CSV)와 `dropbox.com/upload`(SQLite): 클라우드
+  업로드 경로·제목 표지 → `cloud_upload_suspected`(High)와 `cloud_storage_activity`
+- `wetransfer.com`(CSV), `mega.nz`(SQLite): 파일 공유·클라우드 도메인 분류
+- `anydesk.com`·`teamviewer.com`(도메인), `rustdesk`·`rclone`·`7z2408-x64.exe`(파일명):
+  원격 제어·유출 의심 도구 다운로드 → `suspicious_tool_download`(High)
+- `q4_payroll_2026.pdf.exe`(CSV): 이중 확장자 다운로드 → `double_extension_download`(High)
+- `archive_2026-12.zip`(250MB): 대용량 다운로드 → `large_download`
+- 22:00~06:00(Asia/Seoul) 사이의 방문·다운로드 10건 → `off_hours_activity`
+- 반대로 `intranet.example.com`·`docs.example.com`의 낮 시간 방문, `invoice_2026-12.pdf`
+  같은 일반 문서 다운로드, `rustdesk-1.2.3-x86_64.exe`의 버전 번호 점(.)은 이중 확장자로
+  잡지 않음

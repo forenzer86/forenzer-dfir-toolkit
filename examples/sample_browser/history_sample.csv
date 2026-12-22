@@ -1,0 +1,12 @@
+timestamp,type,url,title,target_path,total_bytes,received_bytes
+2026-12-21 09:12:04,visit,https://intranet.example.com/hr/policy,인사 규정 안내,,,
+2026-12-21 09:15:30,visit,https://docs.example.com/wiki/onboarding,온보딩 위키,,,
+2026-12-21 23:42:10,visit,https://drive.google.com/drive/u/0/upload?batch=1,Google Drive - 업로드,,,
+2026-12-21 23:48:55,download,https://drive.google.com/uc?id=EXAMPLEFILE01,드라이브 내려받기,C:\Users\analyst\Downloads\handover_notes.zip,52428800,52428800
+2026-12-21 23:51:20,download,https://files.example.com/reports/q4_payroll_2026.pdf.exe,Q4 보고서,C:\Users\analyst\Downloads\q4_payroll_2026.pdf.exe,1200000,1200000
+2026-12-22 03:10:45,download,https://anydesk.com/ko/downloads/windows,AnyDesk 다운로드,C:\Users\analyst\Downloads\AnyDeskSetup.exe,5242880,5242880
+2026-12-22 10:02:15,visit,https://www.example.com/news/2026-12,Example 뉴스,,,
+2026-12-22 10:20:00,visit,https://wetransfer.com/,WeTransfer,,,
+2026-12-22 14:05:42,download,https://cdn.example.com/backup/archive_2026-12.zip,월간 백업,C:\Users\analyst\Downloads\archive_2026-12.zip,262144000,262144000
+2026-12-22 14:06:10,download,https://cdn.example.com/tools/7z2408-x64.exe,7-Zip 설치,C:\Users\analyst\Downloads\7z2408-x64.exe,1572864,1572864
+2026-12-22 14:30:05,visit,https://mail.example.com/inbox,Example 메일,,,

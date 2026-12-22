@@ -17,7 +17,8 @@ forenzer_dfir/
   access_audit_diff.py  계정·권한 스냅샷 비교와 직무분리 점검
   evidence_reconcile.py 원천 원장과 수집 증적의 ID 대사
   auth_log_triage.py    SSH·웹 인증 로그 브루트포스·이상 로그인 트리아지
-tests/                  unittest 8종 (247 케이스)
+  browser_history_triage.py 브라우저 History·CSV 방문·다운로드 트리아지
+tests/                  unittest 9종 (304 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -264,6 +265,55 @@ SSH 로그는 고전 syslog 시각(`Dec 18 02:15:01`)과 ISO 시각을 모두 �
 공유용 리포트에는 `--mask-private`를 붙이면 되고, 사설·예약 대역 IP는 기존 `ioc_scanner`와
 같은 규칙으로 가려집니다.
 
+## 8. `browser_history_triage` — 브라우저 기록에서 먼저 볼 흔적을 추린다
+
+"어제 뭐 좀 내려받았다더라" 같은 말이 나오면 확인 대상은 Chrome·Edge의 `History`
+파일입니다. 이 파일은 SQLite라서 그냥 열면 브라우저가 쓰는 원본을 건드리기 쉽습니다.
+이 도구는 사본을 `?mode=ro` 읽기 전용 URI로만 열고, 방문(`visits`·`urls`)과 다운로드
+(`downloads`·`downloads_url_chains`)를 한 타임라인으로 펼칩니다. CSV로 옮겨 둔 기록
+(`timestamp`, `url`, `title`, `type`, `target_path`, `total_bytes` 등 흔한 열 이름)도
+같은 방식으로 읽습니다.
+
+```bash
+# Chrome History 사본을 Markdown 리포트로 (원본은 읽기 전용으로만 열림)
+python3 -m forenzer_dfir.browser_history_triage ./History-copy \
+    --format markdown --out browser-triage.md
+
+# CSV·SQLite를 함께, 심야 기준과 대용량 임계를 바꿔 High가 있으면 실패
+python3 -m forenzer_dfir.browser_history_triage examples/sample_browser \
+    --night-hours 22:00-06:00 --large-download-mb 100 --fail-on high --format json
+```
+
+Chrome 시각은 1601-01-01 UTC 기준 마이크로초(WebKit epoch)라 그대로 두면 숫자만 남습니다.
+이 도구는 UTC와 지정 시간대(기본 Asia/Seoul)를 함께 남기고, CSV의 ISO 8601·Unix epoch·
+WebKit 값은 크기와 표기를 보고 가려냅니다. 0이나 허용 범위를 벗어난 값은 버리지 않고
+`invalid_timestamps`로 셉니다.
+
+무엇을 먼저 보여 주는지는 이렇습니다.
+
+- **클라우드 스토리지·파일 공유**: Google Drive·Dropbox·OneDrive·MEGA·WeTransfer 등
+  도메인 분류에 속한 방문·다운로드. URL 경로나 제목에 업로드 표지(`upload`, `업로드`
+  등)가 있으면 `cloud_upload_suspected`로 High에 둡니다.
+- **의심 도구 다운로드**: AnyDesk·TeamViewer·RustDesk·rclone·7-Zip·Tor처럼 원격 제어,
+  익명화, 압축·유출에 쓰이는 도구 이름이 파일명·도메인에 있는 다운로드. 실행·압축
+  확장자(`.exe`, `.zip`, `.7z`, `.rar`, `.msi` 등) 다운로드는 `risky_extension_download`로
+  따로 셉니다.
+- **이중 확장자와 대용량**: `report.pdf.exe`처럼 문서·압축 확장자 뒤에 실행 확장자가
+  붙은 파일은 `double_extension_download`(High), 기본 100MB 이상은 `large_download`입니다.
+  `rustdesk-1.2.3-x86_64.exe` 같은 버전 번호는 이중 확장자로 보지 않습니다.
+- **심야·업무 외 시간**: 기본 22:00~06:00(`--night-hours`, `--site-tz`)의 방문·다운로드를
+  `off_hours_activity` 하나로 묶어 세고, 다운로드가 있으면 Medium으로 올립니다.
+
+결과는 Markdown·JSON에 도메인 상위, 카테고리별 집계, 규칙별 항목, 시간순 통합 타임라인을
+함께 담습니다. `--out`(또는 `-o`/`--output`)으로 파일에 저장하고 `--fail-on high`로
+정기 점검에 끼워 넣을 수 있으며, 종료 코드는 다른 도구와 같습니다(0 정상, 1 `--fail-on`
+해당, 2 오류).
+
+여기서도 결과는 후보 목록입니다. 클라우드 사이트 접속은 정상 업무일 수 있고, 대용량
+다운로드는 백업이나 설치 미디어일 수 있으며, 원격 제어 도구는 IT 지원용으로 설치한 것일
+수 있습니다. 업로드 경로가 잡혔다고 파일이 실제로 올라갔다고 말할 수는 없습니다.
+다운로드 경로와 당시 계정·단말 맥락, 네트워크 로그를 함께 보고 판단하세요.
+
 ## 샘플로 바로 돌려 보기
 
 `examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
@@ -292,6 +342,9 @@ python3 -m forenzer_dfir.access_audit_diff roster \
 python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
     --allow-cidr examples/sample_auth/allow-cidrs.txt \
     --mask-private --syslog-year 2026 --format markdown -o out/auth-triage.md
+python3 examples/sample_browser/make_sample_db.py out/sample_browser/History
+python3 -m forenzer_dfir.browser_history_triage examples/sample_browser out/sample_browser/History \
+    --format markdown -o out/browser-triage.md
 ```
 
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
@@ -307,7 +360,7 @@ python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 247개 케이스가 돌아갑니다. 모든 도구가
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 304개 케이스가 돌아갑니다. 모든 도구가
 CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
 바로 확인할 수 있습니다.
 
@@ -357,6 +410,10 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
 - `auth_log_triage` — triage SSH `auth.log`/`secure` and web JSONL/CSV auth logs for
   brute-force and password-spray bursts, failures right before a successful login,
   off-hours and first-seen/untrusted-IP successes, and repeated invalid-user attempts.
+- `browser_history_triage` — triage Chrome/Edge `History` SQLite copies (read-only)
+  or CSV exports for cloud storage/file-sharing visits and upload hints, remote-control/
+  anonymizer/archive tool downloads, risky extensions, double extensions, large downloads,
+  and off-hours activity, with WebKit-epoch conversion and a unified timeline.
 
 - `evidence_reconcile` — compare pre-aligned source and collected evidence CSV IDs,
   with optional approved exclusions and a counts-only report.

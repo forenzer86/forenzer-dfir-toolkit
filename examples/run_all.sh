@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 예제 자료로 일곱 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
+# 예제 자료로 아홉 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -56,6 +56,14 @@ python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
     --allow-cidr examples/sample_auth/allow-cidrs.txt \
     --mask-private --syslog-year 2026 \
     --format json --output "$OUT/auth-triage.json"
+
+echo "== browser_history_triage: 브라우저 히스토리 트리아지 =="
+mkdir -p "$OUT/sample_browser"
+python3 examples/sample_browser/make_sample_db.py "$OUT/sample_browser/History"
+python3 -m forenzer_dfir.browser_history_triage examples/sample_browser "$OUT/sample_browser/History" \
+    --format markdown --out "$OUT/browser-triage.md"
+python3 -m forenzer_dfir.browser_history_triage examples/sample_browser "$OUT/sample_browser/History" \
+    --format json --out "$OUT/browser-triage.json"
 
 echo
 echo "완료. 결과: $OUT/"
