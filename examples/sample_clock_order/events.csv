@@ -1,0 +1,6 @@
+event_id,source,logged_at,event_error_ms
+e01,source-a,2026-12-01T10:00:02.000+09:00,100
+e02,source-b,2026-12-01T01:00:00.750Z,100
+e03,source-b,2026-12-01T01:00:00.000Z,50
+e04,source-c,2026-12-01T01:00:02Z,100
+e05,source-a,2026-12-01T10:00:09+09:00,
