@@ -19,7 +19,8 @@ forenzer_dfir/
   auth_log_triage.py    SSH·웹 인증 로그 브루트포스·이상 로그인 트리아지
   browser_history_triage.py 브라우저 History·CSV 방문·다운로드 트리아지
   cloud_iam_audit.py    AWS/GCP IAM 정책·자격증명·보안그룹 점검
-tests/                  unittest 10종 (414 케이스)
+  clock_order.py        로그 시계 보정·오차 구간 기반 선후 비교
+tests/                  unittest 11종 (434 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -431,13 +432,21 @@ python3 -m forenzer_dfir.cloud_iam_audit examples/sample_cloud \
 
 이미 같은 단위로 맞춘 원천 원장과 수집 CSV를 비교합니다. 누락·예상 밖 ID·중복·제외 불일치를 구분하며, 원천 추출의 완전성이나 통제 작동 여부 자체를 검증하지는 않습니다. [실행 예제와 종료 코드](README-evidence-reconcile.md)를 참고하세요.
 
+## 11. `clock_order` — 시각 오차를 감안해 두 기록의 순서를 비교한다
+
+별도 보정 자료와 오차 상한을 이용해 기록별 가능한 UTC 시간 구간을 계산합니다. 구간이 겹치거나 보정 근거가 부족하면 순서를 확정하지 않습니다. 인과관계·부정행위의 증명은 아닙니다. [입력 및 사용 안내](README-clock-order.md).
+
+```bash
+python3 -m forenzer_dfir.clock_order examples/sample_clock_order/events.csv examples/sample_clock_order/calibrations.csv examples/sample_clock_order/pairs.csv
+```
+
 ## 테스트
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 414개 케이스가 돌아갑니다. 모든 도구가
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 434개 케이스가 돌아갑니다. 모든 도구가
 CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
 바로 확인할 수 있습니다.
 
@@ -499,6 +508,8 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
 
 - `evidence_reconcile` — compare pre-aligned source and collected evidence CSV IDs,
   with optional approved exclusions and a counts-only report.
+
+- `clock_order` — compare explicitly paired event-time intervals using supplied clock calibration and uncertainty bounds; overlapping or unknown intervals do not establish order.
 
 Python 3.9+, standard library only. Run `python3 -m unittest discover -s tests`.
 The `examples/` data is entirely synthetic. Not a substitute for proper evidence
