@@ -24,6 +24,10 @@
 | `sample_auth/allow-cidrs.txt` | 예제용 허용 대역 (`192.0.2.0/24`, `192.168.0.0/16`) |
 | `sample_browser/history_sample.csv` | browser_history_triage 대상 (방문·다운로드 혼합 CSV) |
 | `sample_browser/make_sample_db.py` | 합성 Chrome History SQLite 생성 스크립트 (실행하면 `out/sample_browser/History` 생성) |
+| `sample_cloud/aws_credential_report.csv` | cloud_iam_audit 대상 (합성 AWS 자격증명 리포트 CSV·가짜 계정 `111122223333`) |
+| `sample_cloud/aws_iam_policies.json` | 같은 도구의 IAM 정책 리포트 (`get-account-authorization-details` 형태 합성 JSON) |
+| `sample_cloud/aws_security_groups.json` | 같은 도구의 보안그룹 인바운드 규칙 합성 JSON |
+| `sample_cloud/gcp_iam_policy.json` | 같은 도구의 GCP IAM 바인딩 합성 JSON (선택 필드 `mfa` 맵 포함) |
 
 ## 한 번에 돌려 보기
 
@@ -109,3 +113,31 @@
 - 반대로 `intranet.example.com`·`docs.example.com`의 낮 시간 방문, `invoice_2026-12.pdf`
   같은 일반 문서 다운로드, `rustdesk-1.2.3-x86_64.exe`의 버전 번호 점(.)은 이중 확장자로
   잡지 않음
+
+클라우드 샘플(`sample_cloud/`, 기준 시각 `--as-of 2026-12-25`, 키 임계 90일 가정)에도
+탐지 규칙이 걸리도록 장면을 심어 두었습니다.
+
+- `<root_account>`: MFA 미사용 + 활성 액세스 키 → `root_mfa_disabled`, `root_access_key_active`(CRITICAL)
+- `alice.admin`: 그룹 `Administrators`를 통해 `AdministratorAccess` 부여, MFA 미사용 →
+  `admin_without_mfa`(CRITICAL). 액세스 키 1은 교체 후 207일(`access_key_old`), 키 2는 마지막
+  사용 후 207일(`access_key_unused`, MEDIUM)
+- `bob.ops`: `OpsReadOnly`의 `Resource: "*"` → `policy_wildcard_resource`, 인라인 `s3:*` →
+  `policy_service_wildcard`. `Deny` 문과 `DocsBucketRead`의 좁은 `Resource`는 잡히지 않음
+- `carol.dev`: 활성 키를 만든 뒤 344일간 한 번도 사용하지 않음 → `access_key_old`(HIGH)와
+  `access_key_unused`(HIGH, 미사용)
+- `dave.contractor`: MFA는 없지만 관리자 권한이 아니고 키도 최근에 교체·사용해 High 항목이
+  붙지 않음(대조군)
+- `ci-deployer` 역할: `iam:*` + `sts:AssumeRole` + `Resource: "*"` →
+  `policy_sensitive_service_wildcard`(CRITICAL)
+- `break-glass` 역할: `Action: "*"` + `Condition`(MFA) → `policy_wildcard_admin`이 HIGH로 한 단계
+  낮춰지고 Condition 근거가 함께 남음
+- 보안그룹: `db-tier`의 3306, `jump-hosts`의 20-25 범위(22·23 포함), `legacy-open`의 `-1` 전체
+  프로토콜과 `::/0` 6379가 CRITICAL, `web-public`의 443 전체 개방은 MEDIUM.
+  `internal-only`(192.0.2.0/24만 22 허용)와 `198.51.100.0/24`·`192.0.2.0/24` 범위는 잡히지 않음
+- GCP: `alice.admin@example.com` owner + MFA 미적용 → `admin_without_mfa`(CRITICAL),
+  `frank.temp@example.com` owner + MFA 정보 없음 → `admin_mfa_unknown`(MEDIUM)과 경고 1건,
+  서비스 계정 owner → `gcp_service_account_admin`(HIGH), `allAuthenticatedUsers` viewer →
+  `gcp_public_binding`(CRITICAL), `erin.dev@example.com`(editor, MFA 적용)과 `group:developers`는
+  `admin_privilege_granted`
+- 계정·ARN·키 식별자는 모두 합성이며(`111122223333`, `example.com`), 실제 AWS 키 패턴(`AKIA…`)은
+  쓰지 않음

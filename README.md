@@ -18,7 +18,8 @@ forenzer_dfir/
   evidence_reconcile.py 원천 원장과 수집 증적의 ID 대사
   auth_log_triage.py    SSH·웹 인증 로그 브루트포스·이상 로그인 트리아지
   browser_history_triage.py 브라우저 History·CSV 방문·다운로드 트리아지
-tests/                  unittest 9종 (304 케이스)
+  cloud_iam_audit.py    AWS/GCP IAM 정책·자격증명·보안그룹 점검
+tests/                  unittest 10종 (414 케이스)
 examples/               합성 샘플 (실제 자료 없음)
 ```
 
@@ -314,6 +315,80 @@ WebKit 값은 크기와 표기를 보고 가려냅니다. 0이나 허용 범위�
 수 있습니다. 업로드 경로가 잡혔다고 파일이 실제로 올라갔다고 말할 수는 없습니다.
 다운로드 경로와 당시 계정·단말 맥락, 네트워크 로그를 함께 보고 판단하세요.
 
+## 9. `cloud_iam_audit` — 클라우드의 과다 권한과 열린 포트를 먼저 추린다
+
+"우리 계정에 관리자 권한이 몇 개나 붙어 있나요?" 같은 질문은 콘솔 화면을 하나씩
+열어 보다 시간이 다 가기 쉽습니다. AWS는 IAM 자격증명 리포트와 계정 권한 상세
+(`get-account-authorization-details`), 보안그룹(`describe-security-groups`)을 JSON·CSV로
+내려 주고, GCP는 IAM 정책을 `bindings` JSON으로 보여 줍니다. 이 도구는 그 내보내기
+파일들(또는 그 파일이 든 디렉터리)을 한 번에 읽어, 사람이 먼저 볼 항목을 규칙으로 추립니다.
+
+```bash
+# 예제 폴더 전체를 기준일을 고정해 Markdown 리포트로
+python3 -m forenzer_dfir.cloud_iam_audit examples/sample_cloud \
+    --as-of 2026-12-25 --format markdown --out cloud-iam-audit.md
+
+# 키 임계를 60일로 좁혀 Critical/High가 있으면 종료 코드 1
+python3 -m forenzer_dfir.cloud_iam_audit creds.csv authz.json sgs.json \
+    --key-age-days 60 --fail-on high --format json
+```
+
+디렉터리를 넘기면 확장자(`.csv`·`.json`)와 JSON 최상위 구조를 보고 형식을 가려냅니다.
+판별하지 못한 파일은 어느 형식인 척하지 않고 경고에 남긴 뒤 건너뜁니다. 지원하는 입력은
+이렇습니다.
+
+- **AWS 자격증명 리포트(CSV/JSON)** — `aws iam get-credential-report` 결과에서 `user`,
+  `mfa_active`, `access_key_1_active` 같은 열을 읽습니다. `<root_account>` 행은 root로
+  따로 다룹니다. JSON은 같은 필드를 담은 행 목록이나 `access_keys` 목록 형태도 받습니다.
+- **AWS IAM 정책 리포트(JSON)** — `get-account-authorization-details` 출력
+  (`UserDetailList`/`GroupDetailList`/`RoleDetailList`/`Policies`), 간이 리포트
+  (`users`/`roles`/`groups`/`policies` 목록), 또는 `Statement`를 담은 단일(목록) 정책
+  문서를 읽습니다. 그룹에 붙은 정책은 구성원에게 물려 주고, 정책 문서가 URL 인코딩된
+  문자열이면 풀어서 해석합니다.
+- **AWS 보안그룹(JSON)** — `describe-security-groups` 출력의 인바운드 `IpPermissions`,
+  또는 간이 형식(`security_groups` 아래 `rules`의 `protocol`·`from_port`·`to_port`·`cidr`)을
+  봅니다. 이그레스 규칙은 보지 않습니다.
+- **GCP IAM 바인딩(JSON)** — `getIamPolicy` 출력(`bindings`), 리소스 묶음(`resources`),
+  또는 바인딩 목록을 읽습니다. GCP 바인딩에는 MFA 정보가 없으므로 선택 필드
+  `"mfa": {"user:name@example.com": false}`(또는 `mfa_enrolled` 맵)를 함께 넘기면 관리자
+  계정의 MFA 여부까지 판정하고, 없으면 단정하지 않고 "미확인"으로 남깁니다.
+
+무엇을 먼저 보여 주는지도 정해 두었습니다.
+
+- **와일드카드·과다 권한**: `Action "*"` + `Resource "*"`는 Critical, `iam:*`·`sts:*` 같은
+  민감 서비스 와일드카드는 Resource가 `*`면 Critical·아니면 High, 일반 서비스 와일드카드는
+  Resource가 `*`면 High·아니면 Medium입니다. `sts:AssumeRole` + `*`, `iam:PassRole` 같은
+  권한 상승 가능 동작 + `*`는 High, 구체 Action + `Resource "*"`는 Medium입니다.
+  `Allow` + `NotAction`도 High로 잡습니다. `Condition`이 붙은 문은 범위를 좁힌 것일 수
+  있으니 한 단계 낮춰 표시하고 Condition 근거를 함께 남깁니다.
+- **관리자 권한 + MFA 미적용**: AWS `AdministratorAccess`, GCP `roles/owner`·`roles/editor`가
+  붙은 계정을 자격증명 리포트의 MFA 상태와 맞춰 봅니다. MFA가 꺼져 있으면 Critical(owner)·
+  High(editor), 켜져 있으면 관리자 권한 보유(High/Medium)로 남깁니다. 자격증명이나 MFA
+  정보가 없는 계정은 미적용으로 단정하지 않고 `admin_mfa_unknown`(Medium)과 경고로 남깁니다.
+  GCP 서비스 계정 관리자 부여는 High, `allUsers`/`allAuthenticatedUsers` 공개 바인딩은
+  역할과 무관하게 Critical입니다.
+- **오래된·장기 미사용 액세스 키**: 활성 키의 마지막 교체 후 임계 일수(기본 90일,
+  `--key-age-days`) 경과는 High, 한 번도 사용되지 않은 키는 High, 마지막 사용 후 임계
+  일수를 넘긴 키는 Medium입니다. 날짜는 `--as-of` 기준으로 계산하며, 기준 시각보다 미래인
+  날짜나 없는 날짜는 경고로 남기고 판정하지 않습니다. root의 활성 키와 MFA 미사용은
+  Critical입니다.
+- **보안그룹 전체 개방**: `0.0.0.0/0`·`::/0`에 SSH 22, RDP 3389, MySQL 3306, PostgreSQL
+  5432, MSSQL 1433, MongoDB 27017, Redis 6379 같은 고위험 관리 포트가 열리면 Critical,
+  전체 프로토콜(`-1`)이나 전체 포트 범위도 Critical입니다. 그 밖의 포트 전체 개방(예: 443)은
+  Medium으로 남겨 용도와 함께 보게 합니다.
+
+결과에는 규칙별 집계, 심각도별 항목, 각 항목의 주체(`user:`·`role:`·`group:`·policy 이름·
+보안그룹 ID·GCP 구성원)와 근거(파일, 정책 이름, 문 번호, Action·Resource, 포트·CIDR,
+`as_of`·임계값)가 함께 들어갑니다. 입력 형식을 판별하지 못했거나 필드가 어긋난 경우는
+결과의 `warnings`와 리포트의 경고 절에 남습니다. 종료 코드는 다른 도구와 같습니다
+(0 정상, 1 `--fail-on` 해당, 2 오류).
+
+여기서도 결과는 후보 목록입니다. 와일드카드 정책은 업무상 승인된 것일 수 있고, Condition이
+붙었다고 안전한 것도 아닙니다. 전체 개방 443 포트는 공개 웹 서비스에서는 정상입니다. 관리자
+계정의 MFA가 입력에 없으면 "미확인"으로 남긴 것이지 꺼졌다고 판정한 것이 아니므로 콘솔에서
+직접 확인하세요. 보안그룹·IAM 내보내기 파일 자체에는 계정 ID와 리소스 이름이 그대로 들어가니
+공유 전에 한 번 더 확인하는 것이 좋습니다.
+
 ## 샘플로 바로 돌려 보기
 
 `examples/`의 자료는 전부 합성입니다. 회사 이름도, 실제 인물도, 사내 자료도 없습니다.
@@ -345,6 +420,8 @@ python3 -m forenzer_dfir.auth_log_triage examples/sample_auth \
 python3 examples/sample_browser/make_sample_db.py out/sample_browser/History
 python3 -m forenzer_dfir.browser_history_triage examples/sample_browser out/sample_browser/History \
     --format markdown -o out/browser-triage.md
+python3 -m forenzer_dfir.cloud_iam_audit examples/sample_cloud \
+    --as-of 2026-12-25 --format markdown -o out/cloud-iam-audit.md
 ```
 
 `examples/run_all.sh`로 위 과정을 한 번에 돌릴 수도 있습니다. 결과는 `out/`에 쌓이고
@@ -360,7 +437,7 @@ python3 -m forenzer_dfir.browser_history_triage examples/sample_browser out/samp
 python3 -m unittest discover -s tests -v
 ```
 
-정상 케이스, 경계값, 샘플 데이터 검증을 포함해 304개 케이스가 돌아갑니다. 모든 도구가
+정상 케이스, 경계값, 샘플 데이터 검증을 포함해 414개 케이스가 돌아갑니다. 모든 도구가
 CLI 진입점까지 테스트하므로, 리팩터링 후에도 종료 코드와 출력 형식이 유지되는지
 바로 확인할 수 있습니다.
 
@@ -414,6 +491,11 @@ Small, dependency-free Python CLIs for corporate forensics and IT audit work:
   or CSV exports for cloud storage/file-sharing visits and upload hints, remote-control/
   anonymizer/archive tool downloads, risky extensions, double extensions, large downloads,
   and off-hours activity, with WebKit-epoch conversion and a unified timeline.
+- `cloud_iam_audit` — audit AWS IAM credential reports (CSV/JSON), IAM policy reports
+  (authorization-details JSON, simplified report, or policy documents), EC2 security group
+  inbound rules, and GCP IAM bindings for wildcard/excessive permissions, admin grants
+  without MFA, old or unused access keys, and world-open high-risk ports, with severity,
+  evidence fields, and Markdown/JSON output.
 
 - `evidence_reconcile` — compare pre-aligned source and collected evidence CSV IDs,
   with optional approved exclusions and a counts-only report.

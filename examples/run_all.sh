@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 예제 자료로 아홉 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
+# 예제 자료로 열 도구를 한 번씩 실행한다. 결과는 out/ 에 쌓인다.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -64,6 +64,12 @@ python3 -m forenzer_dfir.browser_history_triage examples/sample_browser "$OUT/sa
     --format markdown --out "$OUT/browser-triage.md"
 python3 -m forenzer_dfir.browser_history_triage examples/sample_browser "$OUT/sample_browser/History" \
     --format json --out "$OUT/browser-triage.json"
+
+echo "== cloud_iam_audit: 클라우드 IAM·보안그룹 점검 =="
+python3 -m forenzer_dfir.cloud_iam_audit examples/sample_cloud \
+    --as-of 2026-12-25 --format markdown --output "$OUT/cloud-iam-audit.md"
+python3 -m forenzer_dfir.cloud_iam_audit examples/sample_cloud \
+    --as-of 2026-12-25 --format json --output "$OUT/cloud-iam-audit.json"
 
 echo
 echo "완료. 결과: $OUT/"

@@ -1,0 +1,91 @@
+{
+  "SecurityGroups": [
+    {
+      "GroupId": "sg-0a1b2c3d4e5f60001",
+      "GroupName": "web-public",
+      "VpcId": "vpc-0abc1234",
+      "IpPermissions": [
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 443,
+          "ToPort": 443,
+          "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "https from anywhere"}]
+        },
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 22,
+          "ToPort": 22,
+          "IpRanges": [{"CidrIp": "198.51.100.0/24", "Description": "office range"}]
+        }
+      ]
+    },
+    {
+      "GroupId": "sg-0a1b2c3d4e5f60002",
+      "GroupName": "db-tier",
+      "VpcId": "vpc-0abc1234",
+      "IpPermissions": [
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 3306,
+          "ToPort": 3306,
+          "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "mysql open"}]
+        },
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 5432,
+          "ToPort": 5432,
+          "IpRanges": [{"CidrIp": "192.0.2.0/24", "Description": "batch subnet"}]
+        }
+      ]
+    },
+    {
+      "GroupId": "sg-0a1b2c3d4e5f60003",
+      "GroupName": "legacy-open",
+      "VpcId": "vpc-0abc1234",
+      "IpPermissions": [
+        {
+          "IpProtocol": "-1",
+          "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "all traffic"}]
+        },
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 6379,
+          "ToPort": 6379,
+          "Ipv6Ranges": [{"CidrIpv6": "::/0", "Description": "redis ipv6"}]
+        }
+      ]
+    },
+    {
+      "GroupId": "sg-0a1b2c3d4e5f60004",
+      "GroupName": "jump-hosts",
+      "VpcId": "vpc-0abc1234",
+      "IpPermissions": [
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 20,
+          "ToPort": 25,
+          "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "wide ftp/ssh range"}]
+        },
+        {
+          "IpProtocol": "icmp",
+          "FromPort": -1,
+          "ToPort": -1,
+          "IpRanges": [{"CidrIp": "203.0.113.0/24", "Description": "monitoring"}]
+        }
+      ]
+    },
+    {
+      "GroupId": "sg-0a1b2c3d4e5f60005",
+      "GroupName": "internal-only",
+      "VpcId": "vpc-0abc1234",
+      "IpPermissions": [
+        {
+          "IpProtocol": "tcp",
+          "FromPort": 22,
+          "ToPort": 22,
+          "IpRanges": [{"CidrIp": "192.0.2.0/24", "Description": "example internal range"}]
+        }
+      ]
+    }
+  ]
+}

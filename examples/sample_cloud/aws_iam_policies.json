@@ -1,0 +1,145 @@
+{
+  "UserDetailList": [
+    {
+      "Path": "/",
+      "UserName": "alice.admin",
+      "Arn": "arn:aws:iam::111122223333:user/alice.admin",
+      "Groups": [{"GroupName": "Administrators", "Arn": "arn:aws:iam::111122223333:group/Administrators"}],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": []
+    },
+    {
+      "Path": "/",
+      "UserName": "bob.ops",
+      "Arn": "arn:aws:iam::111122223333:user/bob.ops",
+      "Groups": [],
+      "AttachedManagedPolicies": [
+        {"PolicyName": "OpsReadOnly", "PolicyArn": "arn:aws:iam::111122223333:policy/OpsReadOnly"},
+        {"PolicyName": "DocsBucketRead", "PolicyArn": "arn:aws:iam::111122223333:policy/DocsBucketRead"}
+      ],
+      "UserPolicyList": [
+        {
+          "PolicyName": "InlineSelfService",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": "s3:*", "Resource": "arn:aws:s3:::example-self-service/*"},
+              {"Effect": "Deny", "Action": "*", "Resource": "*"}
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "GroupDetailList": [
+    {
+      "GroupName": "Administrators",
+      "Arn": "arn:aws:iam::111122223333:group/Administrators",
+      "AttachedManagedPolicies": [
+        {"PolicyName": "AdministratorAccess", "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"}
+      ],
+      "GroupPolicyList": []
+    }
+  ],
+  "RoleDetailList": [
+    {
+      "RoleName": "ci-deployer",
+      "Arn": "arn:aws:iam::111122223333:role/ci-deployer",
+      "AttachedManagedPolicies": [
+        {"PolicyName": "DeployPolicy", "PolicyArn": "arn:aws:iam::111122223333:policy/DeployPolicy"}
+      ],
+      "RolePolicyList": []
+    },
+    {
+      "RoleName": "break-glass",
+      "Arn": "arn:aws:iam::111122223333:role/break-glass",
+      "AttachedManagedPolicies": [
+        {"PolicyName": "BreakGlassAdmin", "PolicyArn": "arn:aws:iam::111122223333:policy/BreakGlassAdmin"}
+      ],
+      "RolePolicyList": []
+    }
+  ],
+  "Policies": [
+    {
+      "PolicyName": "OpsReadOnly",
+      "Arn": "arn:aws:iam::111122223333:policy/OpsReadOnly",
+      "DefaultVersionId": "v2",
+      "PolicyVersionList": [
+        {
+          "VersionId": "v1",
+          "IsDefaultVersion": false,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [{"Effect": "Allow", "Action": ["ec2:DescribeInstances"], "Resource": "arn:aws:ec2:::instance/*"}]
+          }
+        },
+        {
+          "VersionId": "v2",
+          "IsDefaultVersion": true,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": ["s3:GetObject", "ec2:DescribeInstances"], "Resource": "*"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "PolicyName": "DocsBucketRead",
+      "Arn": "arn:aws:iam::111122223333:policy/DocsBucketRead",
+      "DefaultVersionId": "v1",
+      "PolicyVersionList": [
+        {
+          "VersionId": "v1",
+          "IsDefaultVersion": true,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::example-docs/*"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "PolicyName": "DeployPolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/DeployPolicy",
+      "DefaultVersionId": "v1",
+      "PolicyVersionList": [
+        {
+          "VersionId": "v1",
+          "IsDefaultVersion": true,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {"Effect": "Allow", "Action": ["iam:*", "sts:AssumeRole"], "Resource": "*"}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "PolicyName": "BreakGlassAdmin",
+      "Arn": "arn:aws:iam::111122223333:policy/BreakGlassAdmin",
+      "DefaultVersionId": "v1",
+      "PolicyVersionList": [
+        {
+          "VersionId": "v1",
+          "IsDefaultVersion": true,
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*",
+                "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

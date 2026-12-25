@@ -1,0 +1,37 @@
+{
+  "resource": "projects/example-project",
+  "bindings": [
+    {
+      "role": "roles/owner",
+      "members": [
+        "user:alice.admin@example.com",
+        "user:frank.temp@example.com",
+        "serviceAccount:ci-runner@example-project.iam.gserviceaccount.com"
+      ]
+    },
+    {
+      "role": "roles/editor",
+      "members": [
+        "user:erin.dev@example.com",
+        "group:developers@example.com"
+      ]
+    },
+    {
+      "role": "roles/viewer",
+      "members": [
+        "user:bob.ops@example.com",
+        "allAuthenticatedUsers"
+      ]
+    },
+    {
+      "role": "roles/storage.objectViewer",
+      "members": ["user:carol.dev@example.com"]
+    }
+  ],
+  "mfa": {
+    "user:alice.admin@example.com": false,
+    "user:erin.dev@example.com": true,
+    "user:bob.ops@example.com": true,
+    "user:carol.dev@example.com": true
+  }
+}
